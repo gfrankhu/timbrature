@@ -5,7 +5,7 @@ namespace App\Repo;
 
 final class RegistroModificheRepo extends Repo
 {
-    public function scrivi(int $adminId, string $entita, int $id, ?array $prima, ?array $dopo, string $nota): void
+    public function scrivi(?int $adminId, string $entita, int $id, ?array $prima, ?array $dopo, string $nota): void
     {
         $json = static fn (?array $v) => $v === null ? null : json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $this->db->query(

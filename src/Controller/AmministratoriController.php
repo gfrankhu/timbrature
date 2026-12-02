@@ -28,7 +28,7 @@ final class AmministratoriController
             flash('Il nome utente è obbligatorio (massimo 60 caratteri).', 'errore');
         } elseif (mb_strlen($p) < Installatore::PASSWORD_MIN) {
             flash('La password deve avere almeno ' . Installatore::PASSWORD_MIN . ' caratteri.', 'errore');
-        } elseif ($repo->perUsername($u) !== null) {
+        } elseif ($repo->perUsername($u) !== null || self::eNomeDelSuperutente($u)) {
             flash('Esiste già un amministratore con questo nome.', 'errore');
         } else {
             $repo->crea($u, password_hash($p, PASSWORD_DEFAULT));
@@ -55,6 +55,10 @@ final class AmministratoriController
 
     public static function cambiaPassword(array $admin): Risposta
     {
+        if ($admin['id'] === null) {
+            flash('La password di questo account non si cambia da qui.', 'errore');
+            return Risposta::redirect('/admin/amministratori');
+        }
         $repo = new AmministratoriRepo(Contesto::db());
         $attuale = (string) ($_POST['attuale'] ?? '');
         $nuova = (string) ($_POST['nuova'] ?? '');
@@ -70,5 +74,12 @@ final class AmministratoriController
             flash('Password aggiornata.');
         }
         return Risposta::redirect('/admin/amministratori');
+    }
+
+    /** Il nome del superutente (solo in config.php) non è assegnabile: stesso messaggio di un duplicato qualsiasi. */
+    private static function eNomeDelSuperutente(string $u): bool
+    {
+        $nome = is_array(CONFIG) ? (CONFIG['superutente']['username'] ?? null) : null;
+        return is_string($nome) && $nome !== '' && hash_equals($nome, $u);
     }
 }

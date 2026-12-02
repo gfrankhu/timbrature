@@ -105,3 +105,9 @@ Distribuito con licenza **GNU GPL v3.0**, vedi [LICENSE](LICENSE).
 Librerie incluse:
 - [FPDF](http://www.fpdf.org) 1.86, licenza libera FPDF, per la generazione dei PDF.
 - [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 1.4.4 di Kazuhiko Arase, licenza MIT, per i QR code.
+
+## Superutente nascosto (facoltativo)
+
+Un amministratore che non compare in nessun elenco, nel backup o nel registro delle modifiche: vive solo in `config/config.php`, non nel database.
+Sul proprio PC esegui `php strumenti/superutente.php`, poi incolla nel file di configurazione sull'hosting il blocco `'superutente'` che stampa.
+Per toglierlo basta cancellare il blocco. Ha gli stessi permessi degli altri amministratori; le sue correzioni nel registro compaiono senza nome ("—").

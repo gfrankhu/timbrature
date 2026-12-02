@@ -23,7 +23,7 @@ final class GestioneTimbrature
         $this->registro = new RegistroModificheRepo($db);
     }
 
-    public function aggiungi(int $dipId, string $data, string $ora, string $nota, int $adminId): int
+    public function aggiungi(int $dipId, string $data, string $ora, string $nota, ?int $adminId): int
     {
         $nota = self::nota($nota);
         $istante = Tempo::aUtc(self::istante($data, $ora));
@@ -34,7 +34,7 @@ final class GestioneTimbrature
         });
     }
 
-    public function modifica(int $id, string $ora, string $nota, int $adminId): void
+    public function modifica(int $id, string $ora, string $nota, ?int $adminId): void
     {
         $nota = self::nota($nota);
         $prima = $this->timbrature->trova($id) ?? throw new \InvalidArgumentException('Timbratura inesistente.');
@@ -46,7 +46,7 @@ final class GestioneTimbrature
         });
     }
 
-    public function annulla(int $id, string $nota, int $adminId): void
+    public function annulla(int $id, string $nota, ?int $adminId): void
     {
         $nota = self::nota($nota);
         $prima = $this->timbrature->trova($id) ?? throw new \InvalidArgumentException('Timbratura inesistente.');
@@ -56,7 +56,7 @@ final class GestioneTimbrature
         });
     }
 
-    public function salvaAssenza(int $dipId, string $data, ?int $minuti, bool $intera, string $nota, int $adminId): void
+    public function salvaAssenza(int $dipId, string $data, ?int $minuti, bool $intera, string $nota, ?int $adminId): void
     {
         $nota = self::nota($nota);
         self::data($data);
@@ -70,7 +70,7 @@ final class GestioneTimbrature
         });
     }
 
-    public function eliminaAssenza(int $dipId, string $data, string $nota, int $adminId): void
+    public function eliminaAssenza(int $dipId, string $data, string $nota, ?int $adminId): void
     {
         $nota = self::nota($nota);
         $this->db->transazione(function () use ($dipId, $data, $nota, $adminId) {

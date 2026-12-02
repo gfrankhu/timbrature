@@ -66,6 +66,45 @@ final class AuthAdminTest
         Assert::uguale(null, $a->adminCorrente());
     }
 
+    private function authSuper(\App\Db\Db $db): AuthAdmin
+    {
+        return new AuthAdmin(new AmministratoriRepo($db), new TentativiLoginRepo($db),
+            fn () => new \DateTimeImmutable('2026-12-02 10:00:00', new \DateTimeZone('UTC')),
+            ['username' => 'root', 'password_hash' => password_hash('super-123456', PASSWORD_DEFAULT)]);
+    }
+
+    public function testSuperutenteAccedeSenzaRigaNelDatabase(): void
+    {
+        $db = $this->prepara();
+        $a = $this->authSuper($db);
+        Assert::vero(!$a->accedi('root', 'sbagliata', '1.1.1.1'));
+        Assert::vero($a->accedi('root', 'super-123456', '1.1.1.1'));
+        $c = $a->adminCorrente();
+        Assert::uguale('root', $c['username']);
+        Assert::uguale(null, $c['id'], 'nessun id: non compare in tabelle e registro');
+        Assert::uguale(0, count($db->tutti("SELECT * FROM amministratori WHERE username = 'root'")));
+        Assert::uguale(1, count((new AmministratoriRepo($db))->tutti()), 'elenco senza superutente');
+        $a->esci();
+        Assert::uguale(null, $a->adminCorrente());
+    }
+
+    public function testSuperutenteRimossoDallaConfigurazioneNonEntraPiu(): void
+    {
+        $db = $this->prepara();
+        $this->authSuper($db)->accedi('root', 'super-123456', '1.1.1.1');
+        Assert::uguale(null, $this->auth($db, '2026-12-02 10:00:00')->adminCorrente());
+    }
+
+    public function testSuperutenteSoggettoAlBloccoPerTentativi(): void
+    {
+        $db = $this->prepara();
+        $a = $this->authSuper($db);
+        for ($i = 0; $i < 5; $i++) {
+            $a->accedi('root', 'sbagliata', '4.4.4.4');
+        }
+        Assert::vero(!$a->accedi('root', 'super-123456', '4.4.4.4'));
+    }
+
     /** Dopo il caricamento di una nuova versione, la prima pagina admin applica le migrazioni nuove. */
     public function testAccessoAdminApplicaMigrazioniNuove(): void
     {

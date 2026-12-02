@@ -22,6 +22,8 @@ final class AuthAdmin
         private readonly AmministratoriRepo $amministratori,
         private readonly TentativiLoginRepo $tentativi,
         ?callable $adesso = null,
+        /** Superutente definito solo in config/config.php: nessuna riga nel database, quindi invisibile ovunque. */
+        private readonly ?array $superutente = null,
     ) {
         $this->adesso = $adesso ?? static fn () => new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
     }
@@ -29,7 +31,8 @@ final class AuthAdmin
     public static function standard(): self
     {
         $db = Contesto::db();
-        return new self(new AmministratoriRepo($db), new TentativiLoginRepo($db));
+        $super = is_array(CONFIG) ? (CONFIG['superutente'] ?? null) : null;
+        return new self(new AmministratoriRepo($db), new TentativiLoginRepo($db), null, is_array($super) ? $super : null);
     }
 
     public function bloccato(string $ip): bool
@@ -42,6 +45,10 @@ final class AuthAdmin
     {
         if ($this->bloccato($ip)) {
             return false;
+        }
+        $super = $this->superutenteValido();
+        if ($super !== null && hash_equals($super['username'], $username)) {
+            return $this->accediSuperutente($super, $password, $ip);
         }
         $admin = $this->amministratori->perUsername($username);
         // Verifica comunque un hash per non rivelare se l'utente esiste dai tempi di risposta.
@@ -57,13 +64,43 @@ final class AuthAdmin
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_regenerate_id(true);
         }
+        unset($_SESSION['superutente']);
         $_SESSION['admin_id'] = (int) $admin['id'];
         return true;
     }
 
-    /** @return array{id:int, username:string}|null */
+    /** @return array{username:string, password_hash:string}|null */
+    private function superutenteValido(): ?array
+    {
+        $s = $this->superutente;
+        if (is_array($s) && is_string($s['username'] ?? null) && $s['username'] !== '' && is_string($s['password_hash'] ?? null)) {
+            return $s;
+        }
+        return null;
+    }
+
+    private function accediSuperutente(array $super, string $password, string $ip): bool
+    {
+        if (!password_verify($password, $super['password_hash'])) {
+            $this->tentativi->registra($ip, ($this->adesso)()->format('Y-m-d H:i:s'));
+            return false;
+        }
+        $this->tentativi->pulisci($ip);
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_regenerate_id(true);
+        }
+        unset($_SESSION['admin_id']);
+        $_SESSION['superutente'] = true;
+        return true;
+    }
+
+    /** @return array{id:?int, username:string}|null  id nullo = superutente (non esiste nel database). */
     public function adminCorrente(): ?array
     {
+        if (($_SESSION['superutente'] ?? false) === true) {
+            $super = $this->superutenteValido();
+            return $super === null ? null : ['id' => null, 'username' => $super['username']];
+        }
         $id = $_SESSION['admin_id'] ?? null;
         if (!is_int($id)) {
             return null;
@@ -74,7 +111,7 @@ final class AuthAdmin
 
     public function esci(): void
     {
-        unset($_SESSION['admin_id']);
+        unset($_SESSION['admin_id'], $_SESSION['superutente']);
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_regenerate_id(true);
         }
