@@ -1,0 +1,88 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Auth;
+
+use App\Contesto;
+use App\Http\Risposta;
+use App\Repo\AmministratoriRepo;
+use App\Repo\TentativiLoginRepo;
+
+/** Login amministratori con blocco dopo troppi tentativi falliti per IP. */
+final class AuthAdmin
+{
+    public const MAX_TENTATIVI = 5;
+    public const FINESTRA_MINUTI = 15;
+
+    /** @var callable():\DateTimeImmutable */
+    private $adesso;
+
+    public function __construct(
+        private readonly AmministratoriRepo $amministratori,
+        private readonly TentativiLoginRepo $tentativi,
+        ?callable $adesso = null,
+    ) {
+        $this->adesso = $adesso ?? static fn () => new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+    }
+
+    public static function standard(): self
+    {
+        $db = Contesto::db();
+        return new self(new AmministratoriRepo($db), new TentativiLoginRepo($db));
+    }
+
+    public function bloccato(string $ip): bool
+    {
+        $da = ($this->adesso)()->modify('-' . self::FINESTRA_MINUTI . ' minutes')->format('Y-m-d H:i:s');
+        return $this->tentativi->conta($ip, $da) >= self::MAX_TENTATIVI;
+    }
+
+    public function accedi(string $username, string $password, string $ip): bool
+    {
+        if ($this->bloccato($ip)) {
+            return false;
+        }
+        $admin = $this->amministratori->perUsername($username);
+        // Verifica comunque un hash per non rivelare se l'utente esiste dai tempi di risposta.
+        $hash = $admin['password_hash'] ?? '$2y$10$usesomesillystringfore7hnbRJHxXVLeakoG8K30oukPsA.ztMG';
+        if (!password_verify($password, $hash) || $admin === null) {
+            $this->tentativi->registra($ip, ($this->adesso)()->format('Y-m-d H:i:s'));
+            return false;
+        }
+        if (password_needs_rehash($admin['password_hash'], PASSWORD_DEFAULT)) {
+            $this->amministratori->aggiornaPassword((int) $admin['id'], password_hash($password, PASSWORD_DEFAULT));
+        }
+        $this->tentativi->pulisci($ip);
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_regenerate_id(true);
+        }
+        $_SESSION['admin_id'] = (int) $admin['id'];
+        return true;
+    }
+
+    /** @return array{id:int, username:string}|null */
+    public function adminCorrente(): ?array
+    {
+        $id = $_SESSION['admin_id'] ?? null;
+        if (!is_int($id)) {
+            return null;
+        }
+        $a = $this->amministratori->trova($id);
+        return $a === null ? null : ['id' => (int) $a['id'], 'username' => $a['username']];
+    }
+
+    public function esci(): void
+    {
+        unset($_SESSION['admin_id']);
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_regenerate_id(true);
+        }
+    }
+
+    /** Admin corrente oppure una Risposta di redirect al login. */
+    public static function richiedi(): array|Risposta
+    {
+        $a = self::standard()->adminCorrente();
+        return $a ?? Risposta::redirect('/admin/login');
+    }
+}
