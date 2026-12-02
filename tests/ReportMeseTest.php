@@ -59,4 +59,22 @@ final class ReportMeseTest
         Assert::uguale(90, $r['giorni']['2026-12-03']->lavorati);
         Assert::uguale(330, $r['totali']['lavorati']);
     }
+
+    public function testGiorniDaOggiInPoiSenzaAnomalie(): void
+    {
+        $r = ReportMese::genera(
+            ['id' => 1, 'nome' => 'Mario', 'cognome' => 'Rossi', 'matricola' => '7'],
+            2026, 12, [t('08:00', '2026-12-02')], [],
+            [['dal' => '2026-01-01', 'minuti' => self::OTTO_ORE]], [], 0, '2026-12-02',
+        );
+        Assert::uguale(['giorno_vuoto'], $r['giorni']['2026-12-01']->anomalie);   // passato
+        Assert::uguale(480, $r['giorni']['2026-12-01']->mancanti);
+        Assert::uguale([], $r['giorni']['2026-12-02']->anomalie);                 // oggi: ancora al lavoro
+        Assert::uguale(0, $r['giorni']['2026-12-02']->mancanti);
+        Assert::uguale([], $r['giorni']['2026-12-03']->anomalie);                 // futuro
+        Assert::uguale(0, $r['giorni']['2026-12-03']->mancanti);
+        Assert::uguale(480, $r['giorni']['2026-12-03']->previsti);
+        Assert::uguale(1, $r['totali']['anomalie']);
+        Assert::uguale(480, $r['totali']['mancanti']);
+    }
 }

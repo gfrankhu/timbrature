@@ -11,6 +11,7 @@ use App\Repo\DipendentiRepo;
 use App\Repo\ImpostazioniRepo;
 use App\Repo\OrariRepo;
 use App\Repo\TimbratureRepo;
+use App\Tempo;
 
 /** Raccoglie dal database i dati per ReportMese. */
 final class DatiReport
@@ -28,6 +29,7 @@ final class DatiReport
             (new OrariRepo($db))->perDipendente($id),
             (new ChiusureRepo($db))->date(),
             (int) (new ImpostazioniRepo($db))->tutte()['arrotondamento_passo'],
+            Tempo::adesso()->format('Y-m-d'),
         ) + ['timbrature' => $timbrature];
     }
 

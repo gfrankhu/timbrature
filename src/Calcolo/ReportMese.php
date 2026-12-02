@@ -14,6 +14,7 @@ final class ReportMese
      * @param array<string, array{minuti:int, giornata_intera:bool}> $assenze per data
      * @param list<array{dal:string, minuti:array<int,int>}> $orari
      * @param list<string> $chiusureExtra
+     * @param ?string $oggi 'Y-m-d': da questo giorno in poi (giornata in corso e futuro) niente anomalie né ore mancanti
      * @return array{dipendente:array, anno:int, mese:int, giorni:array<string,EsitoGiorno>, totali:array<string,int>}
      */
     public static function genera(
@@ -25,6 +26,7 @@ final class ReportMese
         array $orari,
         array $chiusureExtra,
         int $passo,
+        ?string $oggi = null,
     ): array {
         $perGiorno = [];
         foreach ($timbrature as $t) {
@@ -44,6 +46,9 @@ final class ReportMese
                 (bool) ($assenza['giornata_intera'] ?? false),
                 $passo,
             );
+            if ($oggi !== null && $data >= $oggi) {
+                $esito = self::nonConcluso($esito);
+            }
             $giorni[$data] = $esito;
             foreach (self::CAMPI_TOTALI as $campo) {
                 $totali[$campo] += $esito->$campo;
@@ -52,6 +57,15 @@ final class ReportMese
         }
 
         return ['dipendente' => $dipendente, 'anno' => $anno, 'mese' => $mese, 'giorni' => $giorni, 'totali' => $totali];
+    }
+
+    /** Giornata non ancora conclusa: le ore mancanti e le anomalie non sono ancora definitive. */
+    private static function nonConcluso(EsitoGiorno $e): EsitoGiorno
+    {
+        return new EsitoGiorno(
+            $e->previsti, $e->assenza, $e->dovuti, $e->lavorati, $e->ordinari,
+            $e->straordinari, 0, $e->coppie, $e->spaiata, [],
+        );
     }
 
     /** @param list<array{dal:string, minuti:array<int,int>}> $orari */

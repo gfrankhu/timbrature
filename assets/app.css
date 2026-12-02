@@ -123,6 +123,7 @@ tr.anomalia td { background: var(--attenzione-sfondo); }
 .etichetta { display: inline-block; font-size: .75rem; padding: .05rem .45rem; border-radius: 99px; background: var(--attenzione-sfondo); color: var(--attenzione); }
 .etichetta-ok { background: var(--ok-sfondo); color: var(--ok); }
 .inline { display: inline; }
+.logo-anteprima { max-width: 300px; max-height: 100px; background: #fff; padding: 4px; border-radius: 6px; }
 .qr { width: 240px; max-width: 100%; height: auto; image-rendering: pixelated; background: #fff; padding: 8px; border-radius: 8px; }
 .token { word-break: break-all; padding: .6rem; background: var(--sfondo); border-radius: 8px; border: 1px solid var(--bordo); }
 
