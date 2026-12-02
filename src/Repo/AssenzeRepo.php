@@ -1,0 +1,38 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Repo;
+
+final class AssenzeRepo extends Repo
+{
+    /** @return array<string, array{minuti:int, giornata_intera:bool}> */
+    public function delMese(int $dipId, int $anno, int $mese): array
+    {
+        $primo = sprintf('%04d-%02d-01', $anno, $mese);
+        $ultimo = (new \DateTimeImmutable($primo))->format('Y-m-t');
+        $out = [];
+        foreach ($this->db->tutti('SELECT * FROM assenze WHERE dipendente_id = ? AND data BETWEEN ? AND ?', [$dipId, $primo, $ultimo]) as $r) {
+            $out[$r['data']] = ['minuti' => (int) $r['minuti'], 'giornata_intera' => (bool) $r['giornata_intera']];
+        }
+        return $out;
+    }
+
+    public function trova(int $dipId, string $data): ?array
+    {
+        return $this->db->uno('SELECT * FROM assenze WHERE dipendente_id = ? AND data = ?', [$dipId, $data]);
+    }
+
+    public function salva(int $dipId, string $data, int $minuti, bool $intera): void
+    {
+        $this->db->query(
+            'INSERT INTO assenze (dipendente_id, data, minuti, giornata_intera) VALUES (?, ?, ?, ?)
+             ON DUPLICATE KEY UPDATE minuti = VALUES(minuti), giornata_intera = VALUES(giornata_intera)',
+            [$dipId, $data, $intera ? 0 : max(0, $minuti), $intera ? 1 : 0],
+        );
+    }
+
+    public function elimina(int $dipId, string $data): void
+    {
+        $this->db->query('DELETE FROM assenze WHERE dipendente_id = ? AND data = ?', [$dipId, $data]);
+    }
+}

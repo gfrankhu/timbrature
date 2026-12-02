@@ -4,3 +4,4 @@ storage/*
 .idea/
 .vscode/
 .superpowers/
+tests/db.local.php
