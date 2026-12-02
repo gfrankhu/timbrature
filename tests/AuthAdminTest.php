@@ -65,4 +65,23 @@ final class AuthAdminTest
         $a->esci();
         Assert::uguale(null, $a->adminCorrente());
     }
+
+    /** Dopo il caricamento di una nuova versione, la prima pagina admin applica le migrazioni nuove. */
+    public function testAccessoAdminApplicaMigrazioniNuove(): void
+    {
+        $db = $this->prepara();
+        \App\Contesto::impostaDb($db);
+        $file = APP_ROOT . '/migrations/999_prova_aggiornamento.sql';
+        file_put_contents($file, "CREATE TABLE prova_aggiornamento (id INT PRIMARY KEY);
+");
+        try {
+            Assert::vero($this->auth($db, '2026-12-02 10:00:00')->accedi('admin', 'giusta-123456', '1.1.1.1'));
+            $a = AuthAdmin::richiedi();
+            Assert::uguale('admin', $a['username']);
+            Assert::uguale(1, count($db->tutti("SHOW TABLES LIKE 'prova_aggiornamento'")));
+        } finally {
+            @unlink($file);
+            $_SESSION = [];
+        }
+    }
 }

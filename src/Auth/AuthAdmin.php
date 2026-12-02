@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Auth;
 
 use App\Contesto;
+use App\Db\Migratore;
 use App\Http\Risposta;
 use App\Repo\AmministratoriRepo;
 use App\Repo\TentativiLoginRepo;
@@ -79,10 +80,17 @@ final class AuthAdmin
         }
     }
 
-    /** Admin corrente oppure una Risposta di redirect al login. */
+    /**
+     * Admin corrente oppure una Risposta di redirect al login.
+     * Applica le migrazioni di una versione appena caricata via FTP (idempotente, costo trascurabile).
+     */
     public static function richiedi(): array|Risposta
     {
         $a = self::standard()->adminCorrente();
-        return $a ?? Risposta::redirect('/admin/login');
+        if ($a === null) {
+            return Risposta::redirect('/admin/login');
+        }
+        Migratore::applica(Contesto::db(), APP_ROOT . '/migrations');
+        return $a;
     }
 }
