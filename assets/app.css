@@ -131,3 +131,5 @@ tr.anomalia td { background: var(--attenzione-sfondo); }
     body { background: #fff; color: #000; }
     .pannello { border: none; }
 }
+.mt { margin-top: 1rem; }
+.centro { justify-content: center; }
