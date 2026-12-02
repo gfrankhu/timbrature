@@ -1,0 +1,112 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Timbratura;
+
+use App\Db\Db;
+use App\Repo\AssenzeRepo;
+use App\Repo\RegistroModificheRepo;
+use App\Repo\TimbratureRepo;
+use App\Tempo;
+
+/** Correzioni dell'amministratore: ogni intervento richiede una nota e finisce nel registro. */
+final class GestioneTimbrature
+{
+    private readonly TimbratureRepo $timbrature;
+    private readonly AssenzeRepo $assenze;
+    private readonly RegistroModificheRepo $registro;
+
+    public function __construct(private readonly Db $db)
+    {
+        $this->timbrature = new TimbratureRepo($db);
+        $this->assenze = new AssenzeRepo($db);
+        $this->registro = new RegistroModificheRepo($db);
+    }
+
+    public function aggiungi(int $dipId, string $data, string $ora, string $nota, int $adminId): int
+    {
+        $nota = self::nota($nota);
+        $istante = Tempo::aUtc(self::istante($data, $ora));
+        return $this->db->transazione(function () use ($dipId, $istante, $nota, $adminId) {
+            $id = $this->timbrature->inserisci($dipId, $istante, 'manuale', null, $adminId, $nota);
+            $this->registro->scrivi($adminId, 'timbratura', $id, null, $this->timbrature->trova($id), $nota);
+            return $id;
+        });
+    }
+
+    public function modifica(int $id, string $ora, string $nota, int $adminId): void
+    {
+        $nota = self::nota($nota);
+        $prima = $this->timbrature->trova($id) ?? throw new \InvalidArgumentException('Timbratura inesistente.');
+        $data = Tempo::daUtc($prima['istante'])->format('Y-m-d');
+        $istante = Tempo::aUtc(self::istante($data, $ora));
+        $this->db->transazione(function () use ($id, $istante, $prima, $nota, $adminId) {
+            $this->timbrature->aggiornaIstante($id, $istante);
+            $this->registro->scrivi($adminId, 'timbratura', $id, $prima, $this->timbrature->trova($id), $nota);
+        });
+    }
+
+    public function annulla(int $id, string $nota, int $adminId): void
+    {
+        $nota = self::nota($nota);
+        $prima = $this->timbrature->trova($id) ?? throw new \InvalidArgumentException('Timbratura inesistente.');
+        $this->db->transazione(function () use ($id, $prima, $nota, $adminId) {
+            $this->timbrature->annulla($id);
+            $this->registro->scrivi($adminId, 'timbratura', $id, $prima, $this->timbrature->trova($id), $nota);
+        });
+    }
+
+    public function salvaAssenza(int $dipId, string $data, ?int $minuti, bool $intera, string $nota, int $adminId): void
+    {
+        $nota = self::nota($nota);
+        self::data($data);
+        if (!$intera && ($minuti === null || $minuti <= 0 || $minuti > 24 * 60)) {
+            throw new \InvalidArgumentException('Indica le ore di assenza oppure seleziona «giornata intera».');
+        }
+        $this->db->transazione(function () use ($dipId, $data, $minuti, $intera, $nota, $adminId) {
+            $prima = $this->assenze->trova($dipId, $data);
+            $this->assenze->salva($dipId, $data, (int) $minuti, $intera);
+            $this->registro->scrivi($adminId, 'assenza', $dipId, $prima, $this->assenze->trova($dipId, $data), $nota);
+        });
+    }
+
+    public function eliminaAssenza(int $dipId, string $data, string $nota, int $adminId): void
+    {
+        $nota = self::nota($nota);
+        $this->db->transazione(function () use ($dipId, $data, $nota, $adminId) {
+            $prima = $this->assenze->trova($dipId, $data);
+            if ($prima === null) {
+                return;
+            }
+            $this->assenze->elimina($dipId, $data);
+            $this->registro->scrivi($adminId, 'assenza', $dipId, $prima, null, $nota);
+        });
+    }
+
+    private static function nota(string $nota): string
+    {
+        $nota = trim($nota);
+        if ($nota === '') {
+            throw new \InvalidArgumentException('La nota è obbligatoria: spiega il motivo della correzione.');
+        }
+        return mb_substr($nota, 0, 255);
+    }
+
+    private static function data(string $data): \DateTimeImmutable
+    {
+        $d = \DateTimeImmutable::createFromFormat('!Y-m-d', $data, Tempo::locale());
+        if ($d === false || $d->format('Y-m-d') !== $data) {
+            throw new \InvalidArgumentException('Data non valida.');
+        }
+        return $d;
+    }
+
+    private static function istante(string $data, string $ora): \DateTimeImmutable
+    {
+        self::data($data);
+        if (!preg_match('/^([01]\d|2[0-3]):([0-5]\d)$/', $ora)) {
+            throw new \InvalidArgumentException('Ora non valida (formato HH:MM).');
+        }
+        return new \DateTimeImmutable("$data $ora:00", Tempo::locale());
+    }
+}

@@ -25,6 +25,16 @@ final class Formato
         return mb_substr(self::GIORNI[(int) $d->format('N')], 0, 3);
     }
 
+    public static function anomalia(string $codice): string
+    {
+        return match ($codice) {
+            'manca_uscita' => 'manca uscita',
+            'giorno_vuoto' => 'nessuna timbratura',
+            'assenza_in_chiusura' => 'assenza in giorno di chiusura',
+            default => $codice,
+        };
+    }
+
     public static function nomeGiorno(int $iso): string
     {
         return self::GIORNI[$iso];

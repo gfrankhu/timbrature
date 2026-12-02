@@ -137,3 +137,8 @@ tr.anomalia td { background: var(--attenzione-sfondo); }
 .griglia-giorni { grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); }
 ol { padding-left: 1.25rem; }
 ol li { margin-bottom: .5rem; }
+.allinea-basso { align-self: flex-end; }
+details.timbratura { display: inline-block; margin: 0 .35rem .25rem 0; }
+details.timbratura summary, details.azioni-giorno summary { cursor: pointer; color: var(--primario); }
+details[open] form { display: grid; gap: .35rem; margin: .5rem 0; padding: .5rem; border: 1px solid var(--bordo); border-radius: 8px; background: var(--carta); min-width: 220px; }
+tfoot th { color: var(--testo); font-size: .9rem; }
