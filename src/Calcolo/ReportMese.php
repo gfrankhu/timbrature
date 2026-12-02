@@ -1,0 +1,76 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Calcolo;
+
+/** Aggrega i giorni di un dipendente in un mese. */
+final class ReportMese
+{
+    private const CAMPI_TOTALI = ['previsti', 'assenza', 'dovuti', 'lavorati', 'ordinari', 'straordinari', 'mancanti'];
+
+    /**
+     * @param array $dipendente riga DB (id, nome, cognome, matricola)
+     * @param list<\DateTimeImmutable> $timbrature orari locali del mese, non annullate
+     * @param array<string, array{minuti:int, giornata_intera:bool}> $assenze per data
+     * @param list<array{dal:string, minuti:array<int,int>}> $orari
+     * @param list<string> $chiusureExtra
+     * @return array{dipendente:array, anno:int, mese:int, giorni:array<string,EsitoGiorno>, totali:array<string,int>}
+     */
+    public static function genera(
+        array $dipendente,
+        int $anno,
+        int $mese,
+        array $timbrature,
+        array $assenze,
+        array $orari,
+        array $chiusureExtra,
+        int $passo,
+    ): array {
+        $perGiorno = [];
+        foreach ($timbrature as $t) {
+            $perGiorno[$t->format('Y-m-d')][] = $t;
+        }
+
+        $totali = array_fill_keys(self::CAMPI_TOTALI, 0) + ['anomalie' => 0];
+        $giorni = [];
+        $giorniNelMese = (int) (new \DateTimeImmutable(sprintf('%04d-%02d-01', $anno, $mese)))->format('t');
+        for ($g = 1; $g <= $giorniNelMese; $g++) {
+            $data = sprintf('%04d-%02d-%02d', $anno, $mese, $g);
+            $assenza = $assenze[$data] ?? null;
+            $esito = CalcoloGiorno::calcola(
+                $perGiorno[$data] ?? [],
+                self::minutiPrevisti($data, $orari, $chiusureExtra),
+                $assenza['minuti'] ?? null,
+                (bool) ($assenza['giornata_intera'] ?? false),
+                $passo,
+            );
+            $giorni[$data] = $esito;
+            foreach (self::CAMPI_TOTALI as $campo) {
+                $totali[$campo] += $esito->$campo;
+            }
+            $totali['anomalie'] += count($esito->anomalie);
+        }
+
+        return ['dipendente' => $dipendente, 'anno' => $anno, 'mese' => $mese, 'giorni' => $giorni, 'totali' => $totali];
+    }
+
+    /** @param list<array{dal:string, minuti:array<int,int>}> $orari */
+    public static function minutiPrevisti(string $data, array $orari, array $chiusureExtra): int
+    {
+        if (Festivita::isChiusura($data, $chiusureExtra)) {
+            return 0;
+        }
+        $valido = null;
+        foreach ($orari as $o) {
+            if ($o['dal'] <= $data && ($valido === null || $o['dal'] > $valido['dal'])) {
+                $valido = $o;
+            }
+        }
+        if ($valido === null) {
+            return 0;
+        }
+        $giornoSettimana = (int) (new \DateTimeImmutable($data))->format('N');
+        return (int) ($valido['minuti'][$giornoSettimana] ?? 0);
+    }
+}
+
