@@ -45,4 +45,30 @@ final class Tempo
     {
         return (int) $t->format('G') * 60 + (int) $t->format('i');
     }
+
+    /** 494 → '8:14' */
+    public static function formatoOre(int $minuti): string
+    {
+        $segno = $minuti < 0 ? '-' : '';
+        $minuti = abs($minuti);
+        return sprintf('%s%d:%02d', $segno, intdiv($minuti, 60), $minuti % 60);
+    }
+
+    /** Durata scritta come '8:30' o '8' (ore intere), massimo 24 ore. Vuoto = 0. Non valida = null. */
+    public static function minutiDaTesto(string $testo): ?int
+    {
+        $testo = trim($testo);
+        if ($testo === '') {
+            return 0;
+        }
+        if (!preg_match('/^(\d{1,2})(?::(\d{2}))?$/', $testo, $m)) {
+            return null;
+        }
+        $ore = (int) $m[1];
+        $min = isset($m[2]) ? (int) $m[2] : 0;
+        if ($min > 59 || $ore * 60 + $min > 24 * 60) {
+            return null;
+        }
+        return $ore * 60 + $min;
+    }
 }

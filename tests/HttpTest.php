@@ -48,4 +48,13 @@ final class HttpTest
         Assert::vero(!Csrf::verifica(null));
         Assert::vero(str_contains(Csrf::campo(), $t));
     }
+
+    public function testPostConUtf8NonValido(): void
+    {
+        $_POST = ['nome' => 'Niccol' . chr(0xF2), 'ok' => 'Niccolò', 'arr' => ['x']];
+        Assert::uguale('Niccolò', Richiesta::post('nome'));
+        Assert::uguale('Niccolò', Richiesta::post('ok'));
+        Assert::uguale('', Richiesta::post('arr'));
+        $_POST = [];
+    }
 }

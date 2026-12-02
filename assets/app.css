@@ -133,3 +133,7 @@ tr.anomalia td { background: var(--attenzione-sfondo); }
 }
 .mt { margin-top: 1rem; }
 .centro { justify-content: center; }
+.spinto { margin-right: auto; margin-bottom: 0; }
+.griglia-giorni { grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); }
+ol { padding-left: 1.25rem; }
+ol li { margin-bottom: .5rem; }

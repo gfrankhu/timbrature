@@ -37,3 +37,16 @@
         }
     });
 })();
+
+/* QR code generati nel browser: <img data-qr="testo da codificare" alt="..."> */
+(function () {
+    'use strict';
+    if (typeof qrcode !== 'function') return;
+    document.querySelectorAll('img[data-qr]').forEach(function (img) {
+        var qr = qrcode(0, 'M');
+        qr.addData(img.getAttribute('data-qr'));
+        qr.make();
+        img.src = qr.createDataURL(8, 4);
+        img.classList.add('qr');
+    });
+})();

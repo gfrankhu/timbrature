@@ -38,6 +38,7 @@ $voci = [
     <?php endif; ?>
     <?= $contenuto ?>
 </main>
+<script src="<?= e(url('/assets/vendor/qrcode.js')) ?>"></script>
 <script src="<?= e(url('/assets/app.js')) ?>"></script>
 </body>
 </html>

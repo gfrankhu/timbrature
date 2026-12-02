@@ -78,13 +78,23 @@ final class Richiesta
 
     public static function post(string $chiave, string $default = ''): string
     {
-        $v = $_POST[$chiave] ?? $default;
-        return is_string($v) ? trim($v) : $default;
+        return self::testo($_POST[$chiave] ?? $default, $default);
     }
 
     public static function get(string $chiave, string $default = ''): string
     {
-        $v = $_GET[$chiave] ?? $default;
-        return is_string($v) ? trim($v) : $default;
+        return self::testo($_GET[$chiave] ?? $default, $default);
+    }
+
+    /** Stringa ripulita: niente array, UTF-8 valido (i byte non validi sono letti come Windows-1252). */
+    private static function testo(mixed $v, string $default): string
+    {
+        if (!is_string($v)) {
+            return $default;
+        }
+        if (!mb_check_encoding($v, 'UTF-8')) {
+            $v = mb_convert_encoding($v, 'UTF-8', 'Windows-1252');
+        }
+        return trim($v);
     }
 }

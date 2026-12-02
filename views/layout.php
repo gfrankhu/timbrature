@@ -12,5 +12,6 @@
 <main class="scheda">
     <?= $contenuto ?>
 </main>
+<script src="<?= e(url('/assets/app.js')) ?>"></script>
 </body>
 </html>
