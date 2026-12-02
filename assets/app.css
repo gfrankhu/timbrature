@@ -1,0 +1,133 @@
+/* Timbrature — stile unico, mobile-first, chiaro/scuro automatico. */
+:root {
+    --sfondo: #f4f5f7;
+    --carta: #ffffff;
+    --testo: #1d2330;
+    --tenue: #5f6b7a;
+    --bordo: #dde1e7;
+    --primario: #1f5fbf;
+    --primario-testo: #ffffff;
+    --ok: #1d7a46;
+    --ok-sfondo: #e6f4ec;
+    --attenzione: #9a5b00;
+    --attenzione-sfondo: #fff4e0;
+    --errore: #b3261e;
+    --errore-sfondo: #fdeceb;
+    --raggio: 10px;
+    color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+    :root {
+        --sfondo: #12151b;
+        --carta: #1b2029;
+        --testo: #e7eaf0;
+        --tenue: #9aa4b2;
+        --bordo: #2c3340;
+        --primario: #5b9bff;
+        --primario-testo: #0b1220;
+        --ok: #5fd38f;
+        --ok-sfondo: #15301f;
+        --attenzione: #ffb84d;
+        --attenzione-sfondo: #33260f;
+        --errore: #ff8a80;
+        --errore-sfondo: #3a1a18;
+    }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+    margin: 0;
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--sfondo);
+    color: var(--testo);
+}
+a { color: var(--primario); }
+h1 { font-size: 1.5rem; margin: 0 0 .75rem; }
+h2 { font-size: 1.15rem; margin: 1.5rem 0 .5rem; }
+p { margin: 0 0 .75rem; }
+code, .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: .92em; }
+.tenue { color: var(--tenue); }
+.piccolo { font-size: .875rem; }
+
+/* Pagine pubbliche */
+body.pubblica { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.scheda {
+    width: 100%; max-width: 480px;
+    background: var(--carta); border: 1px solid var(--bordo); border-radius: var(--raggio);
+    padding: 28px 24px;
+}
+.esito { text-align: center; }
+.esito .icona {
+    width: 84px; height: 84px; margin: 0 auto 16px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 48px; font-weight: 700;
+}
+.esito-ok .icona { background: var(--ok-sfondo); color: var(--ok); }
+.esito-attenzione .icona { background: var(--attenzione-sfondo); color: var(--attenzione); }
+.esito-errore .icona { background: var(--errore-sfondo); color: var(--errore); }
+.esito .verso { font-size: 2rem; font-weight: 700; letter-spacing: .04em; margin: .25rem 0 0; }
+.esito .ora { font-size: 3.25rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.esito .data { color: var(--tenue); }
+
+/* Moduli e pulsanti */
+label { display: block; font-weight: 600; margin: .75rem 0 .25rem; }
+input[type=text], input[type=password], input[type=email], input[type=number], input[type=date],
+input[type=time], input[type=month], input[type=url], select, textarea {
+    width: 100%; padding: .55rem .65rem; font: inherit; color: inherit;
+    background: var(--carta); border: 1px solid var(--bordo); border-radius: 8px;
+}
+textarea { min-height: 5rem; }
+input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible {
+    outline: 2px solid var(--primario); outline-offset: 1px;
+}
+.btn, button {
+    display: inline-block; padding: .55rem 1rem; font: inherit; font-weight: 600;
+    border-radius: 8px; border: 1px solid var(--primario);
+    background: var(--primario); color: var(--primario-testo);
+    cursor: pointer; text-decoration: none;
+}
+.btn-secondario { background: transparent; color: var(--primario); }
+.btn-pericolo { background: transparent; color: var(--errore); border-color: var(--errore); }
+.btn-piccolo { padding: .25rem .6rem; font-size: .875rem; }
+.azioni { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; align-items: center; }
+.campo-check { display: flex; gap: .5rem; align-items: center; font-weight: 400; }
+.griglia { display: grid; gap: 0 1rem; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+
+/* Messaggi */
+.avviso { padding: .7rem .9rem; border-radius: 8px; margin: 0 0 1rem; border: 1px solid transparent; }
+.avviso-ok { background: var(--ok-sfondo); color: var(--ok); }
+.avviso-errore { background: var(--errore-sfondo); color: var(--errore); }
+.avviso-attenzione { background: var(--attenzione-sfondo); color: var(--attenzione); }
+
+/* Amministrazione */
+body.admin { padding: 0; }
+.barra {
+    background: var(--carta); border-bottom: 1px solid var(--bordo);
+    padding: .6rem 16px; display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: center;
+}
+.barra .marchio { font-weight: 700; margin-right: auto; }
+.barra nav { display: flex; flex-wrap: wrap; gap: .25rem .9rem; }
+.barra nav a { text-decoration: none; color: var(--tenue); }
+.barra nav a.attiva { color: var(--testo); font-weight: 600; }
+.barra form { margin: 0; }
+.barra button { background: none; border: none; color: var(--tenue); padding: 0; font-weight: 400; }
+.contenitore { max-width: 1100px; margin: 0 auto; padding: 20px 16px 48px; }
+.pannello { background: var(--carta); border: 1px solid var(--bordo); border-radius: var(--raggio); padding: 16px; margin-bottom: 16px; }
+.tabella-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: .45rem .5rem; border-bottom: 1px solid var(--bordo); vertical-align: top; }
+th { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--tenue); }
+td.num, th.num { text-align: right; }
+tr.festivo td { color: var(--tenue); }
+tr.anomalia td { background: var(--attenzione-sfondo); }
+.etichetta { display: inline-block; font-size: .75rem; padding: .05rem .45rem; border-radius: 99px; background: var(--attenzione-sfondo); color: var(--attenzione); }
+.etichetta-ok { background: var(--ok-sfondo); color: var(--ok); }
+.inline { display: inline; }
+.qr { width: 240px; max-width: 100%; height: auto; image-rendering: pixelated; background: #fff; padding: 8px; border-radius: 8px; }
+.token { word-break: break-all; padding: .6rem; background: var(--sfondo); border-radius: 8px; border: 1px solid var(--bordo); }
+
+@media print {
+    .barra, .azioni, .non-stampare { display: none !important; }
+    body { background: #fff; color: #000; }
+    .pannello { border: none; }
+}

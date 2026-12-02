@@ -12,6 +12,8 @@ define('APP_ROOT', dirname(__DIR__));
 date_default_timezone_set('Europe/Rome');
 mb_internal_encoding('UTF-8');
 
+require __DIR__ . '/helpers.php';
+
 spl_autoload_register(static function (string $classe): void {
     if (!str_starts_with($classe, 'App\\')) {
         return;
