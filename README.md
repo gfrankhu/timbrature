@@ -1,0 +1,107 @@
+# Timbrature
+
+Rilevazione presenze per piccoli uffici: i dipendenti timbrano entrata e uscita **avvicinando il proprio telefono a un tag NFC** fisso (o inquadrando un QR code). L'amministrazione gestisce l'anagrafica, corregge le timbrature, segna le assenze ed esporta il mese per il consulente paghe in **PDF** o **CSV**.
+
+- Funziona su un normale **hosting condiviso PHP + MySQL** (es. Aruba), in una cartella del sito.
+- Nessuna app da installare: Android apre una pagina web, iPhone può usare un comando rapido.
+- Nessuna geolocalizzazione, nessun dato biometrico.
+- Software libero con licenza **GPL-3.0**.
+
+## Come funziona
+
+1. L'amministratore crea il dipendente e genera un **link di attivazione** (valido 24 ore, usabile una sola volta), da aprire sul telefono del dipendente. Da quel momento il telefono è riconosciuto.
+2. All'ingresso c'è un **tag NFC** con scritto l'indirizzo `https://tuodominio.it/presenze/timbra`, e accanto lo stesso indirizzo come **QR code**.
+3. Il dipendente avvicina il telefono: si apre la pagina di conferma con nome, **ENTRATA** o **USCITA** e l'ora del server.
+   - Entrata e uscita sono dedotte dall'ordine delle timbrature del giorno.
+   - Un secondo tocco entro 60 secondi viene ignorato.
+4. A fine mese l'amministratore controlla le anomalie (uscite mancanti, giorni senza timbrature), corregge e scarica il report.
+
+| Telefono | Cosa succede |
+|---|---|
+| Android | Avvicina il telefono sbloccato: si apre la pagina di conferma. |
+| iPhone | Compare una notifica da toccare, poi la pagina di conferma. Con il comando rapido e un'automazione la timbratura è immediata (vedi [docs/ios-comando-rapido.md](docs/ios-comando-rapido.md)). |
+| Qualsiasi | Inquadra il QR code con la fotocamera. |
+
+## Requisiti
+
+- PHP **8.1** o superiore con le estensioni `pdo_mysql`, `mbstring`, `gd`.
+- MySQL 5.7+ o MariaDB 10.3+.
+- Apache con `.htaccess` e `mod_rewrite` attivi (standard su Aruba).
+- **HTTPS** (certificato SSL) obbligatorio.
+- Tag NFC **NTAG213** o **NTAG215** (adesivi o portachiavi).
+
+## Installazione su Aruba, passo per passo
+
+1. **SSL**: nel pannello Aruba attiva il certificato SSL del dominio e verifica che `https://tuodominio.it` funzioni.
+2. **PHP**: in *Hosting Linux → Pannello di controllo → Gestione PHP* scegli la versione **8.1 o superiore**.
+3. **Database**: in *Database MySQL* crea un database (o usa quello esistente) e annota host, nome, utente e password.
+4. **Caricamento dei file**: scarica il progetto, rinomina la cartella in `presenze` (o il nome che preferisci) e caricala via FTP nella radice del sito (`/www.tuodominio.it/presenze/`).
+   - **Non caricare** le cartelle `tests/` e `.superpowers/`, se presenti.
+   - La cartella `storage/` deve essere scrivibile da PHP (su Aruba lo è normalmente).
+5. **Installazione guidata**: apri `https://tuodominio.it/presenze/`. Si apre la procedura che:
+   - controlla i requisiti;
+   - chiede i dati del database;
+   - chiede la ragione sociale;
+   - crea il primo amministratore (password di almeno 10 caratteri).
+
+   Al termine scrive `config/config.php` e la procedura si disattiva.
+6. Entra in `https://tuodominio.it/presenze/admin`.
+
+## Primi passi
+
+1. **Configurazione**: imposta il logo (facoltativo), l'eventuale arrotondamento, le chiusure aziendali (ponti, santo patrono) e, se vuoi, gli IP da cui è consentito timbrare. Le festività nazionali sono già incluse.
+2. **Dipendenti**: crea ogni dipendente con il suo orario settimanale, ad esempio 8 ore dal lunedì al venerdì. Gli orari hanno una data di inizio validità, quindi un cambio di contratto non altera i mesi passati.
+3. **Abbinamento del telefono**: nella scheda del dipendente premi *Genera link di attivazione*. Il dipendente può:
+   - inquadrare il QR mostrato a schermo;
+   - oppure aprire il link ricevuto per messaggio.
+
+   Va aperto dal browser predefinito del telefono: Safari su iPhone, Chrome su Android. Ogni dipendente ha **un solo telefono attivo**, e un nuovo abbinamento disattiva il precedente.
+4. **Tag NFC e QR**: apri *Tag e QR*. Lì trovi:
+   - l'indirizzo da scrivere nel tag;
+   - il cartello con il QR code da stampare;
+   - le istruzioni per scrivere il tag con l'app gratuita **NXP TagWriter**.
+
+## Uso quotidiano
+
+- **Oggi**: chi è in ufficio, le timbrature del giorno, le anomalie del mese.
+- **Timbrature**: vista mensile per dipendente. Si possono aggiungere, spostare o annullare timbrature e segnare assenze (giornata intera o a ore). Ogni correzione richiede una nota e finisce nel **Registro**. Nulla viene mai cancellato davvero.
+- **Report**: riepilogo del mese con ore previste, lavorate, ordinarie, straordinarie e mancanti, e assenze. Si scarica in PDF o in CSV (separatore `;`, apribile con Excel).
+
+## Aggiornamento
+
+1. Fai un **backup** (Configurazione → *Scarica backup*).
+2. Carica via FTP i file della nuova versione **sovrascrivendo** quelli esistenti, ma **senza toccare** `config/config.php` e la cartella `storage/`.
+3. Entra nell'amministrazione: eventuali modifiche al database vengono applicate automaticamente.
+
+## Backup
+
+Da *Configurazione → Scarica backup* ottieni un file `.sql` con tutto il database. Per ripristinarlo lo importi con phpMyAdmin (pannello Aruba) in un database vuoto. Il file contiene dati personali: conservalo in un posto sicuro.
+
+## Privacy
+
+Prima di usarlo, consegna ai dipendenti un'**informativa** sul trattamento dei dati di presenza.
+
+| Cosa viene salvato | Cosa non viene salvato |
+|---|---|
+| Nome, cognome e matricola | Posizione |
+| Orari di timbratura | Dati biometrici |
+| Un identificativo casuale del telefono | Contenuti del telefono |
+| L'indirizzo IP di rete al momento della timbratura | |
+| Le correzioni fatte dagli amministratori | |
+
+- L'identificativo del telefono è un codice salvato nel browser, non l'IMEI né altri dati del dispositivo.
+- L'indirizzo IP serve solo se attivi la limitazione per rete.
+
+## Sviluppo
+
+- PHP puro, nessun framework e nessun Composer. Le librerie sono incluse nel progetto.
+- I test si avviano con `php tests/run.php`. Quelli che usano il database leggono la configurazione da `tests/db.local.php`; partire da `tests/db.local.example.php`, **mai** il database di produzione, perché i test cancellano le tabelle. Senza quel file i test di database vengono saltati.
+- Server di prova: `php -S 127.0.0.1:8000 index.php`.
+
+## Licenza e crediti
+
+Distribuito con licenza **GNU GPL v3.0**, vedi [LICENSE](LICENSE).
+
+Librerie incluse:
+- [FPDF](http://www.fpdf.org) 1.86, licenza libera FPDF, per la generazione dei PDF.
+- [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 1.4.4 di Kazuhiko Arase, licenza MIT, per i QR code.
