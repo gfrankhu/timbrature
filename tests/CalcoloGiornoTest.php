@@ -23,6 +23,25 @@ final class CalcoloGiornoTest
         Assert::uguale(['08:52', '13:01'], $e->coppie[0]); // originali invariati
     }
 
+    public function testTotaleGiornalieroPerDifettoAiQuindiciMinuti(): void
+    {
+        // 8 h 07 → 8 h 00; 7 h 56 → 7 h 45; 7 h 45 esatte restano
+        $a = CalcoloGiorno::calcola([t('08:00'), t('12:00'), t('13:00'), t('17:07')], 480, null, false, 0, 15);
+        Assert::uguale([487 - 7, 0], [$a->lavorati, $a->straordinari]);
+        $b = CalcoloGiorno::calcola([t('08:00'), t('12:00'), t('13:00'), t('16:56')], 480, null, false, 0, 15);
+        Assert::uguale([465, 15], [$b->lavorati, $b->mancanti]);
+        $c = CalcoloGiorno::calcola([t('08:00'), t('15:45')], 480, null, false, 0, 15);
+        Assert::uguale(465, $c->lavorati);
+        Assert::uguale(487, CalcoloGiorno::calcola([t('08:00'), t('12:00'), t('13:00'), t('17:07')], 480, null, false, 0, 0)->lavorati);
+    }
+
+    public function testTotaleGiornalieroApplicatoDopoArrotondamentoDiEntrataEUscita(): void
+    {
+        // entrata 08:07→08:15, uscita 17:08→17:00 (passo 15) = 525; totale a 30 minuti → 510
+        $e = CalcoloGiorno::calcola([t('08:07'), t('17:08')], 480, null, false, 15, 30);
+        Assert::uguale(510, $e->lavorati);
+    }
+
     public function testArrotondamentoCoppiaNegativa(): void
     {
         Assert::uguale(0, CalcoloGiorno::calcola([t('08:58'), t('09:05')], 480, null, false, 15)->lavorati);

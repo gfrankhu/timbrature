@@ -49,7 +49,7 @@ Rilevazione presenze per piccoli uffici: i dipendenti timbrano entrata e uscita 
 
 ## Primi passi
 
-1. **Configurazione**: imposta il logo (facoltativo), l'eventuale arrotondamento, le chiusure aziendali (ponti, santo patrono) e, se vuoi, gli IP da cui è consentito timbrare. Le festività nazionali sono già incluse.
+1. **Configurazione**: imposta il logo (facoltativo), l'arrotondamento di entrata/uscita (facoltativo) e quello del totale giornaliero, che di norma scende ai 15 minuti (8 h 07 → 8 h 00, 7 h 56 → 7 h 45), le chiusure aziendali (ponti, santo patrono) e, se vuoi, gli IP da cui è consentito timbrare. Le festività nazionali sono già incluse.
 2. **Dipendenti**: crea ogni dipendente con il suo orario settimanale, ad esempio 8 ore dal lunedì al venerdì. Gli orari hanno una data di inizio validità, quindi un cambio di contratto non altera i mesi passati.
 3. **Abbinamento del telefono**: nella scheda del dipendente premi *Genera link di attivazione*. Il dipendente può:
    - inquadrare il QR mostrato a schermo;
@@ -111,3 +111,13 @@ Librerie incluse:
 Un amministratore che non compare in nessun elenco, nel backup o nel registro delle modifiche: vive solo in `config/config.php`, non nel database.
 Sul proprio PC esegui `php strumenti/superutente.php`, poi incolla nel file di configurazione sull'hosting il blocco `'superutente'` che stampa.
 Per toglierlo basta cancellare il blocco. Ha gli stessi permessi degli altri amministratori; le sue correzioni nel registro compaiono senza nome ("—").
+
+## Tag crittografato NTAG 424 DNA (facoltativo)
+
+In *Configurazione → Tipo di tag NFC* si sceglie tra tag **classico** (NTAG213/215, indirizzo fisso) e **crittografato** (NTAG 424 DNA).
+Con il crittografato il tag genera a ogni tocco un indirizzo diverso e firmato (`?e=…&c=…`, Secure Unique NFC di NXP, nota AN12196):
+il server controlla la firma con una chiave segreta creata dall'app e rifiuta un tocco già visto, quindi un indirizzo copiato non timbra.
+La chiave e le istruzioni per programmare il tag sono nella pagina *Tag e QR*.
+
+QR code e comando rapido per iPhone non passano dal tag e non possono essere firmati: con il tag crittografato timbrano **solo dalle reti
+consentite** (*Configurazione → Reti da cui si può timbrare*) e, se l'elenco è vuoto, non timbrano affatto.

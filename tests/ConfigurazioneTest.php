@@ -61,6 +61,13 @@ final class ConfigurazioneTest
         Assert::uguale("192.168.1.0/24\n10.0.0.1", $valori['ip_consentiti']);
         Assert::uguale('15', $valori['arrotondamento_passo']);
 
+        Assert::uguale('15', $valori['arrotondamento_totale'], 'senza campo: 15 minuti per difetto');
+        Assert::uguale('30', Configurazione::valida(['arrotondamento_totale' => '30'] + $base)[0]['arrotondamento_totale']);
+        Assert::uguale('0', Configurazione::valida(['arrotondamento_totale' => '0'] + $base)[0]['arrotondamento_totale']);
+        Assert::uguale(1, count(Configurazione::valida(['arrotondamento_totale' => '7'] + $base)[1]));
+        Assert::uguale('classico', $valori['tipo_tag']);
+        Assert::uguale('crittografato', Configurazione::valida(['tipo_tag' => 'crittografato'] + $base)[0]['tipo_tag']);
+        Assert::uguale(1, count(Configurazione::valida(['tipo_tag' => 'altro'] + $base)[1]));
         Assert::uguale(1, count(Configurazione::valida(['arrotondamento_passo' => '7'] + $base)[1]));
         Assert::uguale(1, count(Configurazione::valida(['soglia_doppio_tocco' => '601'] + $base)[1]));
         Assert::uguale(1, count(Configurazione::valida(['ip_consentiti' => 'abc'] + $base)[1]));

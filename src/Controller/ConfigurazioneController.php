@@ -62,6 +62,9 @@ final class ConfigurazioneController
         foreach ($valori as $chiave => $valore) {
             $repo->imposta($chiave, $valore);
         }
+        if ($valori['tipo_tag'] === 'crittografato') {
+            $repo->assicuraChiaveTag();
+        }
         flash('Configurazione salvata.');
         return Risposta::redirect('/admin/configurazione');
     }
@@ -89,12 +92,25 @@ final class ConfigurazioneController
     public static function tag(array $admin): Risposta
     {
         $url = Richiesta::urlAssoluto('/timbra');
+        $imp = (new ImpostazioniRepo(Contesto::db()))->tutte();
+        $cripto = $imp['tipo_tag'] === 'crittografato';
         return Pagina::admin('admin/tag', [
             'titolo' => 'Tag e QR',
             'urlTimbra' => $url,
             'https' => str_starts_with($url, 'https://'),
-            'ragioneSociale' => (new ImpostazioniRepo(Contesto::db()))->tutte()['ragione_sociale'],
+            'ragioneSociale' => $imp['ragione_sociale'],
+            'cripto' => $cripto,
+            'chiaveTag' => $cripto ? (new ImpostazioniRepo(Contesto::db()))->assicuraChiaveTag() : '',
+            'urlModello' => $url . '?e=' . str_repeat('0', 32) . '&c=' . str_repeat('0', 16),
+            'reteLimitata' => (new ImpostazioniRepo(Contesto::db()))->ipConsentiti() !== [],
         ], $admin, 'tag');
+    }
+
+    public static function rigeneraChiaveTag(array $admin): Risposta
+    {
+        (new ImpostazioniRepo(Contesto::db()))->rigeneraChiaveTag();
+        flash('Nuova chiave creata: riprogramma i tag con la chiave mostrata qui sotto. I tag vecchi non timbrano più.');
+        return Risposta::redirect('/admin/tag');
     }
 
     public static function backup(array $admin): Risposta

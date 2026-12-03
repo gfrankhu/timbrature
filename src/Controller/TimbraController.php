@@ -12,6 +12,7 @@ use App\Http\Vista;
 use App\Repo\ImpostazioniRepo;
 use App\Tempo;
 use App\Timbratura\ServizioTimbratura;
+use App\Timbratura\VerificaTag;
 
 /** Pagine usate dai dipendenti: attivazione del telefono e timbratura. */
 final class TimbraController
@@ -58,6 +59,15 @@ final class TimbraController
                 ->conHeader('Cache-Control', 'no-store');
         }
         $adesso = Tempo::adesso();
+        $repo = new ImpostazioniRepo(Contesto::db());
+        $rifiuto = VerificaTag::controlla(
+            $repo->tutte(), $repo->ipConsentiti(), Richiesta::get('e'), Richiesta::get('c'),
+            (int) $ric['dispositivo']['id'], Contesto::db(), $adesso,
+        );
+        if ($rifiuto !== null) {
+            return Risposta::html(Vista::render('errore', ['titolo' => 'Timbratura non registrata', 'messaggio' => $rifiuto]), 403)
+                ->conHeader('Cache-Control', 'no-store');
+        }
         $r = (new ServizioTimbratura(Contesto::db()))->timbra($ric['dispositivo'], $ric['dipendente'], 'nfc_qr_web', Richiesta::ip(), $adesso);
         return Risposta::html(Vista::render('timbra/conferma', [
             'titolo' => self::messaggio($r),
@@ -74,6 +84,11 @@ final class TimbraController
         $ric = (new Dispositivi(Contesto::db()))->riconosci(Richiesta::bearer());
         if ($ric === null) {
             return Risposta::json(['ok' => false, 'messaggio' => 'Telefono non riconosciuto: contatta l\'amministratore.'], 401);
+        }
+        $repo = new ImpostazioniRepo(Contesto::db());
+        $rifiuto = VerificaTag::controlla($repo->tutte(), $repo->ipConsentiti(), '', '', (int) $ric['dispositivo']['id'], Contesto::db(), Tempo::adesso());
+        if ($rifiuto !== null) {
+            return Risposta::json(['ok' => false, 'esito' => 'tag_non_valido', 'messaggio' => $rifiuto], 403);
         }
         $r = (new ServizioTimbratura(Contesto::db()))->timbra($ric['dispositivo'], $ric['dipendente'], 'shortcut', Richiesta::ip(), Tempo::adesso());
         return Risposta::json([

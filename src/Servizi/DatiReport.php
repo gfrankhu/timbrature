@@ -20,6 +20,7 @@ final class DatiReport
     {
         $id = (int) $dipendente['id'];
         $timbrature = (new TimbratureRepo($db))->delMese($id, $anno, $mese);
+        $imp = (new ImpostazioniRepo($db))->tutte();
         return ReportMese::genera(
             $dipendente,
             $anno,
@@ -28,8 +29,9 @@ final class DatiReport
             (new AssenzeRepo($db))->delMese($id, $anno, $mese),
             (new OrariRepo($db))->perDipendente($id),
             (new ChiusureRepo($db))->date(),
-            (int) (new ImpostazioniRepo($db))->tutte()['arrotondamento_passo'],
+            (int) $imp['arrotondamento_passo'],
             Tempo::adesso()->format('Y-m-d'),
+            (int) $imp['arrotondamento_totale'],
         ) + ['timbrature' => $timbrature];
     }
 

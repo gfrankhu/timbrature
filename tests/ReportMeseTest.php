@@ -47,6 +47,20 @@ final class ReportMeseTest
         Assert::uguale(20, $r['totali']['anomalie']);
     }
 
+    public function testTotaleGiornalieroArrotondatoNeiTotaliDelMese(): void
+    {
+        $t = static fn (string $d, string $o) => new \DateTimeImmutable("$d $o", new \DateTimeZone('Europe/Rome'));
+        $r = ReportMese::genera(
+            ['id' => 1, 'nome' => 'Mario', 'cognome' => 'Rossi', 'matricola' => '7'],
+            2026, 12,
+            [$t('2026-12-02', '08:00'), $t('2026-12-02', '16:07'), $t('2026-12-03', '08:00'), $t('2026-12-03', '15:56')],
+            [], [['dal' => '2026-01-01', 'minuti' => self::OTTO_ORE]], [], 0, null, 15,
+        );
+        Assert::uguale(480, $r['giorni']['2026-12-02']->lavorati);
+        Assert::uguale(465, $r['giorni']['2026-12-03']->lavorati);
+        Assert::uguale(945, $r['totali']['lavorati']);
+    }
+
     public function testTimbratureRaggruppatePerGiorno(): void
     {
         $r = ReportMese::genera(

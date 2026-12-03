@@ -39,10 +39,32 @@ use App\Http\Csrf;
             <input id="soglia_doppio_tocco" name="soglia_doppio_tocco" type="number" min="0" max="600" value="<?= e($v['soglia_doppio_tocco']) ?>">
         </div>
     </div>
+    <div class="griglia">
+        <div>
+            <label for="arrotondamento_totale">Totale giornaliero, per difetto</label>
+            <select id="arrotondamento_totale" name="arrotondamento_totale">
+                <?php foreach ($passi as $p): ?>
+                    <option value="<?= $p ?>" <?= (string) $p === (string) $v['arrotondamento_totale'] ? 'selected' : '' ?>>
+                        <?= $p === 0 ? 'Nessuno (minuti esatti)' : "A {$p} minuti" ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+    </div>
     <p class="tenue piccolo">Con l'arrotondamento l'entrata va al blocco successivo e l'uscita al precedente
-        (es. a 15 minuti: entrata 8:07 → 8:15, uscita 17:08 → 17:00). Le timbrature originali restano salvate.</p>
+        (es. a 15 minuti: entrata 8:07 → 8:15, uscita 17:08 → 17:00). Le timbrature originali restano salvate.<br>
+        Il totale giornaliero si arrotonda dopo, sempre per difetto (es. a 15 minuti: 8 h 07 → 8 h 00, 7 h 56 → 7 h 45) e così i totali del mese sono sempre multipli del passo.</p>
 
     <h2 class="mt">Sicurezza della timbratura</h2>
+    <label for="tipo_tag">Tipo di tag NFC</label>
+    <select id="tipo_tag" name="tipo_tag">
+        <option value="classico" <?= $v['tipo_tag'] === 'classico' ? 'selected' : '' ?>>Classico (NTAG213/215): indirizzo fisso</option>
+        <option value="crittografato" <?= $v['tipo_tag'] === 'crittografato' ? 'selected' : '' ?>>Crittografato (NTAG 424 DNA): indirizzo diverso a ogni tocco</option>
+    </select>
+    <p class="tenue piccolo">Con il tag crittografato un indirizzo copiato non funziona più. QR code e comando rapido, che non
+        passano dal tag, timbrano solo dalle reti indicate qui sotto; se l'elenco è vuoto non timbrano. La chiave e le istruzioni
+        sono nella pagina <a href="<?= e(url('/admin/tag')) ?>">Tag e QR</a>.</p>
+
     <label for="ip_consentiti">Reti da cui si può timbrare <span class="tenue">(una per riga; vuoto = da qualsiasi rete)</span></label>
     <textarea id="ip_consentiti" name="ip_consentiti" rows="3" placeholder="93.40.1.2&#10;192.168.1.0/24"><?= e($v['ip_consentiti']) ?></textarea>
     <p class="tenue piccolo">Il tuo indirizzo attuale è <strong><?= e($ipAttuale) ?></strong>

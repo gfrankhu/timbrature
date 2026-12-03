@@ -14,7 +14,8 @@ final class CalcoloGiorno
 
     /**
      * @param list<\DateTimeImmutable> $timbrature orari locali dello stesso giorno, ordine qualsiasi
-     * @param int $passoArrotondamento 0 = disattivo, altrimenti minuti (5/10/15/30)
+     * @param int $passoArrotondamento 0 = disattivo, altrimenti minuti (5/10/15/30): entrata per eccesso, uscita per difetto
+     * @param int $passoTotale 0 = disattivo, altrimenti il totale lavorato del giorno è portato per difetto a questo passo
      */
     public static function calcola(
         array $timbrature,
@@ -22,6 +23,7 @@ final class CalcoloGiorno
         ?int $minutiAssenza,
         bool $assenzaGiornataIntera,
         int $passoArrotondamento,
+        int $passoTotale = 0,
     ): EsitoGiorno {
         usort($timbrature, static fn ($a, $b) => $a <=> $b);
 
@@ -37,6 +39,9 @@ final class CalcoloGiorno
             }
             $lavorati += max(0, $out - $in);
             $coppie[] = [$timbrature[$i]->format('H:i'), $timbrature[$i + 1]->format('H:i')];
+        }
+        if ($passoTotale > 0) {
+            $lavorati = intdiv($lavorati, $passoTotale) * $passoTotale;
         }
         $spaiata = $n % 2 === 1 ? $timbrature[$n - 1]->format('H:i') : null;
 

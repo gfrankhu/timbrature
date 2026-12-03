@@ -30,6 +30,18 @@ final class Configurazione
         }
         $v['arrotondamento_passo'] = (string) (int) $passo;
 
+        $totale = trim((string) ($input['arrotondamento_totale'] ?? '15'));
+        if (!ctype_digit($totale) || !in_array((int) $totale, self::PASSI, true)) {
+            $errori[] = 'Arrotondamento del totale giornaliero non valido.';
+        }
+        $v['arrotondamento_totale'] = (string) (int) $totale;
+
+        $tipoTag = trim((string) ($input['tipo_tag'] ?? 'classico'));
+        if (!in_array($tipoTag, ['classico', 'crittografato'], true)) {
+            $errori[] = 'Tipo di tag non valido.';
+        }
+        $v['tipo_tag'] = $tipoTag;
+
         $soglia = trim((string) ($input['soglia_doppio_tocco'] ?? '60'));
         if (!ctype_digit($soglia) || (int) $soglia > 600) {
             $errori[] = 'La soglia del doppio tocco deve essere un numero di secondi tra 0 e 600.';

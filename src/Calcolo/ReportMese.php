@@ -14,6 +14,7 @@ final class ReportMese
      * @param array<string, array{minuti:int, giornata_intera:bool}> $assenze per data
      * @param list<array{dal:string, minuti:array<int,int>}> $orari
      * @param list<string> $chiusureExtra
+     * @param int $passoTotale 0 = disattivo; altrimenti il totale lavorato di ogni giorno scende al multiplo inferiore
      * @param ?string $oggi 'Y-m-d': da questo giorno in poi (giornata in corso e futuro) niente anomalie né ore mancanti
      * @return array{dipendente:array, anno:int, mese:int, giorni:array<string,EsitoGiorno>, totali:array<string,int>}
      */
@@ -27,6 +28,7 @@ final class ReportMese
         array $chiusureExtra,
         int $passo,
         ?string $oggi = null,
+        int $passoTotale = 0,
     ): array {
         $perGiorno = [];
         foreach ($timbrature as $t) {
@@ -45,6 +47,7 @@ final class ReportMese
                 $assenza['minuti'] ?? null,
                 (bool) ($assenza['giornata_intera'] ?? false),
                 $passo,
+                $passoTotale,
             );
             if ($oggi !== null && $data >= $oggi) {
                 $esito = self::nonConcluso($esito);

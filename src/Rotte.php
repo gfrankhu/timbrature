@@ -70,6 +70,7 @@ final class Rotte
         $r->aggiungi('POST', '/admin/chiusure/aggiungi', $admin(fn ($a) => C\ConfigurazioneController::aggiungiChiusura($a)));
         $r->aggiungi('POST', '/admin/chiusure/elimina', $admin(fn ($a) => C\ConfigurazioneController::eliminaChiusura($a)));
         $r->aggiungi('GET', '/admin/tag', $admin(fn ($a) => C\ConfigurazioneController::tag($a)));
+        $r->aggiungi('POST', '/admin/tag/chiave', $admin(fn ($a) => C\ConfigurazioneController::rigeneraChiaveTag($a)));
         $r->aggiungi('POST', '/admin/backup', $admin(fn ($a) => C\ConfigurazioneController::backup($a)));
     }
 }

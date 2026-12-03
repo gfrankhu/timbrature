@@ -9,9 +9,12 @@ final class ImpostazioniRepo extends Repo
         'ragione_sociale' => '',
         'logo' => '',
         'arrotondamento_passo' => '0',
+        'arrotondamento_totale' => '15',
         'soglia_doppio_tocco' => '60',
         'ip_consentiti' => '',
         'link_comando_rapido' => '',
+        'tipo_tag' => 'classico',
+        'chiave_tag' => '',
     ];
 
     /** @return array<string,string> */
@@ -30,6 +33,21 @@ final class ImpostazioniRepo extends Repo
             'INSERT INTO impostazioni (chiave, valore) VALUES (?, ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)',
             [$chiave, $valore],
         );
+    }
+
+    /** Chiave AES del tag crittografato: la crea al primo bisogno, poi resta quella. */
+    public function assicuraChiaveTag(): string
+    {
+        $k = $this->tutte()['chiave_tag'];
+        return $k !== '' ? $k : $this->rigeneraChiaveTag();
+    }
+
+    /** Nuova chiave: i tag già programmati con la vecchia non funzioneranno più. */
+    public function rigeneraChiaveTag(): string
+    {
+        $k = \App\Auth\TagSicuro::nuovaChiave();
+        $this->imposta('chiave_tag', $k);
+        return $k;
     }
 
     /** @return list<string> */
