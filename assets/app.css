@@ -131,6 +131,8 @@ tr.anomalia td { background: var(--attenzione-sfondo); }
     .barra, .azioni, .non-stampare { display: none !important; }
     body { background: #fff; color: #000; }
     .pannello { border: none; }
+    /* QR esattamente 40 x 40 mm (margine bianco incluso): stampare al 100%, senza "adatta alla pagina" */
+    .qr { width: 40mm; height: 40mm; max-width: none; padding: 0; border-radius: 0; box-sizing: border-box; }
 }
 .mt { margin-top: 1rem; }
 .centro { justify-content: center; }
