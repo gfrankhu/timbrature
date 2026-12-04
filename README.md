@@ -64,8 +64,8 @@ Rilevazione presenze per piccoli uffici: i dipendenti timbrano entrata e uscita 
 ## Uso quotidiano
 
 - **Oggi**: chi è in ufficio, le timbrature del giorno, le anomalie del mese.
-- **Timbrature**: vista mensile per dipendente. Si possono aggiungere, spostare o annullare timbrature e segnare assenze (giornata intera o a ore). Ogni correzione richiede una nota e finisce nel **Registro**. Nulla viene mai cancellato davvero.
-- **Report**: riepilogo del mese con ore previste, lavorate, ordinarie, straordinarie e mancanti, e assenze. Si scarica in PDF o in CSV (separatore `;`, apribile con Excel).
+- **Timbrature**: vista mensile per dipendente. Si possono aggiungere, spostare o annullare timbrature e segnare assenze (giornata intera o a ore) di tipo **Ferie**, **Malattia** o **Altra assenza**. Con «Ferie, malattia, assenze per periodo» si segna un intervallo di date in un colpo solo: sabati, domeniche, festivi e chiusure vengono saltati. Ogni correzione richiede una nota e finisce nel **Registro**. Nulla viene mai cancellato davvero.
+- **Report**: riepilogo del mese con ore previste, lavorate, ordinarie, straordinarie e mancanti, e le assenze separate in ferie, malattia e altre. Si scarica in PDF o in CSV (separatore `;`, apribile con Excel).
 
 ## Aggiornamento
 

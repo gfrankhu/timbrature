@@ -45,6 +45,11 @@ Annotare data, esito e note per ogni voce.
 - [ ] *Oggi* mostra chi è in ufficio e le timbrature del giorno.
 - [ ] Correzione di una timbratura (aggiunta, spostamento, annullamento) con nota → compare nel *Registro* con prima/dopo.
 - [ ] Assenza a giornata intera e a ore → ore mancanti azzerate o ridotte nel report.
+- [ ] Segna ferie per una settimana che contiene un festivo → il messaggio dice quanti giorni sono stati segnati e saltati; nella tabella compare «F» solo sui giorni lavorativi.
+- [ ] Togli assenze su parte del periodo → spariscono solo quei giorni; il Registro mostra ogni giorno tolto.
+- [ ] Cambia il tipo di un singolo giorno (es. da ferie a malattia) → la sigla passa da «F» a «M».
+- [ ] Report, PDF e CSV → colonne Ferie, Malattia e Altra separate; il PDF sta nei margini.
+- [ ] Scheda dipendente → «Ferie usate» con giorni e ore del mese e dal 1° gennaio.
 - [ ] Giorno con una sola timbratura (passato) → anomalia «manca l'uscita».
 
 ## Report e backup
