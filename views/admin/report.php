@@ -23,7 +23,7 @@ $anomalieTotali = array_sum(array_map(static fn ($r) => $r['totali']['anomalie']
     <table>
         <thead>
         <tr><th>Dipendente</th><th class="num">Previste</th><th class="num">Lavorate</th><th class="num">Ordinarie</th>
-            <th class="num">Straord.</th><th class="num">Mancanti</th><th class="num">Assenza</th><th class="num">Anomalie</th></tr>
+            <th class="num">Straord.</th><th class="num">Mancanti</th><th class="num">Ferie</th><th class="num">Malattia</th><th class="num">Altra ass.</th><th class="num">Anomalie</th></tr>
         </thead>
         <tbody>
         <?php foreach ($reports as $r): $t = $r['totali']; $d = $r['dipendente']; ?>
@@ -34,7 +34,9 @@ $anomalieTotali = array_sum(array_map(static fn ($r) => $r['totali']['anomalie']
                 <td class="num"><?= e(Tempo::formatoOre($t['ordinari'])) ?></td>
                 <td class="num"><?= e(Tempo::formatoOre($t['straordinari'])) ?></td>
                 <td class="num"><?= e(Tempo::formatoOre($t['mancanti'])) ?></td>
-                <td class="num"><?= e(Tempo::formatoOre($t['assenza'])) ?></td>
+                <td class="num"><?= e(Tempo::formatoOre($t['ferie'])) ?></td>
+                <td class="num"><?= e(Tempo::formatoOre($t['malattia'])) ?></td>
+                <td class="num"><?= e(Tempo::formatoOre($t['altra'])) ?></td>
                 <td class="num"><?= (int) $t['anomalie'] ?: '' ?></td>
             </tr>
         <?php endforeach; ?>

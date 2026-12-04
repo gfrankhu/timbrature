@@ -13,8 +13,9 @@ final class EsportatorePdf implements Esportatore
 {
     /** Colonne della tabella giornaliera: [titolo, larghezza mm, allineamento]. Totale 277 mm (A4 orizzontale). */
     private const COLONNE = [
-        ['Giorno', 20, 'L'], ['Timbrature', 78, 'L'], ['Previste', 19, 'R'], ['Lavorate', 19, 'R'],
-        ['Ordinarie', 19, 'R'], ['Straord.', 19, 'R'], ['Mancanti', 19, 'R'], ['Assenza', 19, 'R'], ['Anomalie', 65, 'L'],
+        ['Giorno', 20, 'L'], ['Timbrature', 66, 'L'], ['Previste', 19, 'R'], ['Lavorate', 19, 'R'],
+        ['Ordinarie', 19, 'R'], ['Straord.', 19, 'R'], ['Mancanti', 19, 'R'],
+        ['Ferie', 15, 'R'], ['Malattia', 15, 'R'], ['Altra', 15, 'R'], ['Anomalie', 51, 'L'],
     ];
     private const RIGA = 4.8;
 
@@ -95,7 +96,7 @@ final class EsportatorePdf implements Esportatore
                 Formato::giornoBreve($giorno) . ' ' . $giorno->format('d'),
                 $timbrature,
                 $ore($g->previsti), $ore($g->lavorati), $ore($g->ordinari), $ore($g->straordinari),
-                $ore($g->mancanti), $ore($g->assenza),
+                $ore($g->mancanti), $ore($g->assenzaDi('ferie')), $ore($g->assenzaDi('malattia')), $ore($g->assenzaDi('altra')),
                 implode(', ', array_map([Formato::class, 'anomalia'], $g->anomalie)),
             ];
             foreach (self::COLONNE as $i => [, $w, $al]) {
@@ -108,7 +109,8 @@ final class EsportatorePdf implements Esportatore
         $pdf->SetFont('Helvetica', 'B', 8);
         $pdf->SetFillColor(230, 233, 238);
         $tot = ['Totali', '', Tempo::formatoOre($t['previsti']), Tempo::formatoOre($t['lavorati']), Tempo::formatoOre($t['ordinari']),
-            Tempo::formatoOre($t['straordinari']), Tempo::formatoOre($t['mancanti']), Tempo::formatoOre($t['assenza']),
+            Tempo::formatoOre($t['straordinari']), Tempo::formatoOre($t['mancanti']),
+            Tempo::formatoOre($t['ferie']), Tempo::formatoOre($t['malattia']), Tempo::formatoOre($t['altra']),
             $t['anomalie'] > 0 ? $t['anomalie'] . ' anomalie' : ''];
         foreach (self::COLONNE as $i => [, $w, $al]) {
             $pdf->Cell($w, 6, self::t($tot[$i]), 1, 0, $al, true);
@@ -120,8 +122,8 @@ final class EsportatorePdf implements Esportatore
     {
         $pdf->SetFont('Helvetica', 'B', 12);
         $pdf->Cell(0, 8, 'Riepilogo', 0, 1);
-        $col = [['Dipendente', 75, 'L'], ['Matricola', 25, 'L'], ['Previste', 25, 'R'], ['Lavorate', 25, 'R'], ['Ordinarie', 25, 'R'],
-            ['Straord.', 25, 'R'], ['Mancanti', 25, 'R'], ['Assenza', 25, 'R'], ['Anomalie', 27, 'R']];
+        $col = [['Dipendente', 60, 'L'], ['Matricola', 20, 'L'], ['Previste', 22, 'R'], ['Lavorate', 22, 'R'], ['Ordinarie', 22, 'R'],
+            ['Straord.', 22, 'R'], ['Mancanti', 22, 'R'], ['Ferie', 20, 'R'], ['Malattia', 20, 'R'], ['Altra', 20, 'R'], ['Anomalie', 27, 'R']];
         $pdf->SetFont('Helvetica', 'B', 9);
         $pdf->SetFillColor(230, 233, 238);
         foreach ($col as [$tit, $w, $al]) {
@@ -134,7 +136,8 @@ final class EsportatorePdf implements Esportatore
             $t = $r['totali'];
             $v = [$d['cognome'] . ' ' . $d['nome'], (string) ($d['matricola'] ?? ''), Tempo::formatoOre($t['previsti']),
                 Tempo::formatoOre($t['lavorati']), Tempo::formatoOre($t['ordinari']), Tempo::formatoOre($t['straordinari']),
-                Tempo::formatoOre($t['mancanti']), Tempo::formatoOre($t['assenza']), (string) $t['anomalie']];
+                Tempo::formatoOre($t['mancanti']), Tempo::formatoOre($t['ferie']), Tempo::formatoOre($t['malattia']),
+                Tempo::formatoOre($t['altra']), (string) $t['anomalie']];
             foreach ($col as $i => [, $w, $al]) {
                 $pdf->Cell($w, 6.5, self::t($v[$i]), 1, 0, $al);
             }

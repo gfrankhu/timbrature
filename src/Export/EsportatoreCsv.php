@@ -10,7 +10,7 @@ use App\Tempo;
 final class EsportatoreCsv implements Esportatore
 {
     private const INTESTAZIONE = ['matricola', 'cognome', 'nome', 'data', 'timbrature', 'previste', 'lavorate',
-        'ordinarie', 'straordinario', 'mancanti', 'assenza', 'anomalie'];
+        'ordinarie', 'straordinario', 'mancanti', 'ferie', 'malattia', 'altra_assenza', 'anomalie'];
 
     public function id(): string
     {
@@ -50,7 +50,9 @@ final class EsportatoreCsv implements Esportatore
                     Tempo::formatoOre($g->ordinari),
                     Tempo::formatoOre($g->straordinari),
                     Tempo::formatoOre($g->mancanti),
-                    Tempo::formatoOre($g->assenza),
+                    Tempo::formatoOre($g->assenzaDi('ferie')),
+                    Tempo::formatoOre($g->assenzaDi('malattia')),
+                    Tempo::formatoOre($g->assenzaDi('altra')),
                     implode(', ', array_map([Formato::class, 'anomalia'], $g->anomalie)),
                 ]);
             }
