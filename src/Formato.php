@@ -35,6 +35,24 @@ final class Formato
         };
     }
 
+    public static function tipoAssenza(string $tipo): string
+    {
+        return match ($tipo) {
+            'ferie' => 'Ferie',
+            'malattia' => 'Malattia',
+            default => 'Altra assenza',
+        };
+    }
+
+    public static function siglaAssenza(string $tipo): string
+    {
+        return match ($tipo) {
+            'ferie' => 'F',
+            'malattia' => 'M',
+            default => 'A',
+        };
+    }
+
     public static function nomeGiorno(int $iso): string
     {
         return self::GIORNI[$iso];

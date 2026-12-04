@@ -3,6 +3,13 @@ use App\Formato;
 use App\Http\Csrf;
 use App\Tempo;
 
+$sceltaTipo = static function (string $selezionato): string {
+    $html = '<select name="tipo" required>';
+    foreach (['ferie', 'malattia', 'altra'] as $t) {
+        $html .= '<option value="' . $t . '"' . ($t === $selezionato ? ' selected' : '') . '>' . e(Formato::tipoAssenza($t)) . '</option>';
+    }
+    return $html . '</select>';
+};
 $nascosti = static fn () => Csrf::campo()
     . '<input type="hidden" name="dip" value="' . (int) ($dip['id'] ?? 0) . '">'
     . '<input type="hidden" name="mese" value="' . e($meseTesto) . '">';
@@ -33,6 +40,27 @@ $nascosti = static fn () => Csrf::campo()
     <?php if ($tot['anomalie'] > 0): ?>
         <div class="avviso avviso-attenzione"><?= (int) $tot['anomalie'] ?> anomalie da controllare (righe evidenziate).</div>
     <?php endif; ?>
+
+    <?php $primoDelMese = sprintf('%04d-%02d-01', $anno, $mese); $ultimoDelMese = (new DateTimeImmutable($primoDelMese))->format('Y-m-t'); ?>
+    <details class="pannello">
+        <summary><strong>Ferie, malattia, assenze per periodo</strong></summary>
+        <p class="tenue piccolo">Segna a giornata intera tutti i giorni lavorativi del periodo; sabati, domeniche, festivi e chiusure vengono saltati. Un'assenza già presente in quei giorni viene sostituita.</p>
+        <form class="azioni" method="post" action="<?= e(url('/admin/assenze/periodo')) ?>">
+            <?= $nascosti() ?>
+            <?= $sceltaTipo('ferie') ?>
+            <label>dal <input type="date" name="dal" required value="<?= e($primoDelMese) ?>"></label>
+            <label>al <input type="date" name="al" required value="<?= e($ultimoDelMese) ?>"></label>
+            <input type="text" name="nota" required placeholder="Nota (es. ferie estive)">
+            <button type="submit">Segna periodo</button>
+        </form>
+        <form class="azioni" method="post" action="<?= e(url('/admin/assenze/togli-periodo')) ?>">
+            <?= $nascosti() ?>
+            <label>dal <input type="date" name="dal" required value="<?= e($primoDelMese) ?>"></label>
+            <label>al <input type="date" name="al" required value="<?= e($ultimoDelMese) ?>"></label>
+            <input type="text" name="nota" required placeholder="Motivo">
+            <button type="submit" class="btn-pericolo">Togli assenze nel periodo</button>
+        </form>
+    </details>
 
     <div class="pannello tabella-scroll">
         <table>
@@ -78,7 +106,7 @@ $nascosti = static fn () => Csrf::campo()
                     <td class="num"><?= $g->ordinari ? e(Tempo::formatoOre($g->ordinari)) : '' ?></td>
                     <td class="num"><?= $g->straordinari ? e(Tempo::formatoOre($g->straordinari)) : '' ?></td>
                     <td class="num"><?= $g->mancanti ? e(Tempo::formatoOre($g->mancanti)) : '' ?></td>
-                    <td class="num"><?= $g->assenza ? e(Tempo::formatoOre($g->assenza)) : '' ?></td>
+                    <td class="num"><?php if ($g->assenza): ?><span title="<?= e(Formato::tipoAssenza((string) $g->tipoAssenza)) ?>"><?= e(Tempo::formatoOre($g->assenza)) ?> <?= e(Formato::siglaAssenza((string) $g->tipoAssenza)) ?></span><?php endif; ?></td>
                     <td>
                         <details class="azioni-giorno">
                             <summary>Modifica</summary>
@@ -95,6 +123,7 @@ $nascosti = static fn () => Csrf::campo()
                                 <input type="hidden" name="data" value="<?= e($data) ?>">
                                 <strong class="piccolo">Assenza</strong>
                                 <?php $ass = $assenze[$data] ?? null; ?>
+                                <?= $sceltaTipo($ass['tipo'] ?? 'altra') ?>
                                 <label class="campo-check"><input type="checkbox" name="giornata_intera" value="1" data-giornata-intera="#ore-<?= e($data) ?>" <?= $ass && $ass['giornata_intera'] ? 'checked' : '' ?>> Giornata intera</label>
                                 <input type="text" id="ore-<?= e($data) ?>" name="ore" placeholder="Ore, es. 2:00" inputmode="numeric"
                                        value="<?= $ass && !$ass['giornata_intera'] ? e(Tempo::formatoOre($ass['minuti'])) : '' ?>" <?= $ass && $ass['giornata_intera'] ? 'disabled' : '' ?>>

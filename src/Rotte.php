@@ -60,6 +60,8 @@ final class Rotte
         $r->aggiungi('POST', '/admin/timbrature/annulla', $admin(fn ($a) => C\TimbratureController::annullaPost($a)));
         $r->aggiungi('POST', '/admin/assenze/salva', $admin(fn ($a) => C\TimbratureController::salvaAssenzaPost($a)));
         $r->aggiungi('POST', '/admin/assenze/elimina', $admin(fn ($a) => C\TimbratureController::eliminaAssenzaPost($a)));
+        $r->aggiungi('POST', '/admin/assenze/periodo', $admin(fn ($a) => C\TimbratureController::segnaPeriodoPost($a)));
+        $r->aggiungi('POST', '/admin/assenze/togli-periodo', $admin(fn ($a) => C\TimbratureController::togliPeriodoPost($a)));
         $r->aggiungi('GET', '/admin/registro', $admin(fn ($a) => C\TimbratureController::registro($a)));
 
         $r->aggiungi('GET', '/admin/report', $admin(fn ($a) => C\ReportController::anteprima($a)));

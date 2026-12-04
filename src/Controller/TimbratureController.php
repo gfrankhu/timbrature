@@ -85,6 +85,28 @@ final class TimbratureController
         ), 'Assenza eliminata.');
     }
 
+    public static function segnaPeriodoPost(array $admin): Risposta
+    {
+        return self::esegui($admin, fn (GestioneTimbrature $g) => $g->segnaPeriodo(
+            (int) Richiesta::post('dip'), Richiesta::post('dal'), Richiesta::post('al'), Richiesta::post('tipo'), Richiesta::post('nota'), $admin['id'],
+        ), static function (array $esito): string {
+            if ($esito['segnati'] === 0) {
+                throw new \InvalidArgumentException('Nessun giorno lavorativo nel periodo.');
+            }
+            $n = $esito['segnati'];
+            $m = $esito['saltati'];
+            return ($n === 1 ? 'Segnato 1 giorno.' : "Segnati $n giorni.")
+                . ($m === 0 ? '' : ($m === 1 ? ' Saltato 1 giorno non lavorativo.' : " Saltati $m giorni non lavorativi."));
+        });
+    }
+
+    public static function togliPeriodoPost(array $admin): Risposta
+    {
+        return self::esegui($admin, fn (GestioneTimbrature $g) => $g->togliPeriodo(
+            (int) Richiesta::post('dip'), Richiesta::post('dal'), Richiesta::post('al'), Richiesta::post('nota'), $admin['id'],
+        ), static fn (int $n): string => $n === 1 ? 'Tolta 1 assenza.' : "Tolte $n assenze.");
+    }
+
     public static function registro(array $admin): Risposta
     {
         return Pagina::admin('admin/registro', [
@@ -93,11 +115,12 @@ final class TimbratureController
         ], $admin, 'registro');
     }
 
-    private static function esegui(array $admin, callable $azione, string $ok): Risposta
+    /** @param string|callable(mixed): string $ok messaggio di successo, o funzione che lo ricava dal risultato */
+    private static function esegui(array $admin, callable $azione, string|\Closure $ok): Risposta
     {
         try {
-            $azione(new GestioneTimbrature(Contesto::db()));
-            flash($ok);
+            $risultato = $azione(new GestioneTimbrature(Contesto::db()));
+            flash(is_string($ok) ? $ok : $ok($risultato));
         } catch (\InvalidArgumentException $e) {
             flash($e->getMessage(), 'errore');
         }
