@@ -91,4 +91,33 @@ final class ReportMeseTest
         Assert::uguale(1, $r['totali']['anomalie']);
         Assert::uguale(480, $r['totali']['mancanti']);
     }
+
+    public function testTotaliPerTipo(): void
+    {
+        $r = ReportMese::genera(
+            ['id' => 1, 'nome' => 'Mario', 'cognome' => 'Rossi', 'matricola' => '7'],
+            2026, 12, [],
+            [
+                '2026-12-01' => ['minuti' => 0, 'giornata_intera' => true, 'tipo' => 'ferie'],
+                '2026-12-02' => ['minuti' => 0, 'giornata_intera' => true, 'tipo' => 'ferie'],
+                '2026-12-03' => ['minuti' => 120, 'giornata_intera' => false, 'tipo' => 'malattia'],
+                '2026-12-04' => ['minuti' => 0, 'giornata_intera' => true, 'tipo' => 'altra'],
+            ],
+            [['dal' => '2026-01-01', 'minuti' => self::OTTO_ORE]], [], 0,
+        );
+        $t = $r['totali'];
+        Assert::uguale([960, 120, 480, 1560, 2], [$t['ferie'], $t['malattia'], $t['altra'], $t['assenza'], $t['giorni_ferie']]);
+    }
+
+    public function testFerieFutureConservateNelMeseInCorso(): void
+    {
+        $r = ReportMese::genera(
+            ['id' => 1, 'nome' => 'Mario', 'cognome' => 'Rossi', 'matricola' => '7'],
+            2026, 12, [],
+            ['2026-12-10' => ['minuti' => 0, 'giornata_intera' => true, 'tipo' => 'ferie']],
+            [['dal' => '2026-01-01', 'minuti' => self::OTTO_ORE]], [], 0, '2026-12-05',
+        );
+        Assert::uguale(480, $r['totali']['ferie']);
+        Assert::uguale('ferie', $r['giorni']['2026-12-10']->tipoAssenza);
+    }
 }

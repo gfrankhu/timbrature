@@ -7,11 +7,13 @@ namespace App\Calcolo;
 final class ReportMese
 {
     private const CAMPI_TOTALI = ['previsti', 'assenza', 'dovuti', 'lavorati', 'ordinari', 'straordinari', 'mancanti'];
+    /** Totali separati per tipo di assenza (minuti); 'giorni_ferie' conta le giornate intere di ferie. */
+    public const TIPI_ASSENZA = ['ferie', 'malattia', 'altra'];
 
     /**
      * @param array $dipendente riga DB (id, nome, cognome, matricola)
      * @param list<\DateTimeImmutable> $timbrature orari locali del mese, non annullate
-     * @param array<string, array{minuti:int, giornata_intera:bool}> $assenze per data
+     * @param array<string, array{minuti:int, giornata_intera:bool, tipo?:string}> $assenze per data
      * @param list<array{dal:string, minuti:array<int,int>}> $orari
      * @param list<string> $chiusureExtra
      * @param int $passoTotale 0 = disattivo; altrimenti il totale lavorato di ogni giorno scende al multiplo inferiore
@@ -35,7 +37,8 @@ final class ReportMese
             $perGiorno[$t->format('Y-m-d')][] = $t;
         }
 
-        $totali = array_fill_keys(self::CAMPI_TOTALI, 0) + ['anomalie' => 0];
+        $totali = array_fill_keys(self::CAMPI_TOTALI, 0)
+            + array_fill_keys(self::TIPI_ASSENZA, 0) + ['giorni_ferie' => 0, 'anomalie' => 0];
         $giorni = [];
         $giorniNelMese = (int) (new \DateTimeImmutable(sprintf('%04d-%02d-01', $anno, $mese)))->format('t');
         for ($g = 1; $g <= $giorniNelMese; $g++) {
@@ -48,6 +51,7 @@ final class ReportMese
                 (bool) ($assenza['giornata_intera'] ?? false),
                 $passo,
                 $passoTotale,
+                $assenza['tipo'] ?? 'altra',
             );
             if ($oggi !== null && $data >= $oggi) {
                 $esito = self::nonConcluso($esito);
@@ -55,6 +59,12 @@ final class ReportMese
             $giorni[$data] = $esito;
             foreach (self::CAMPI_TOTALI as $campo) {
                 $totali[$campo] += $esito->$campo;
+            }
+            foreach (self::TIPI_ASSENZA as $tipo) {
+                $totali[$tipo] += $esito->assenzaDi($tipo);
+            }
+            if ($esito->previsti > 0 && $esito->tipoAssenza === 'ferie' && ($assenza['giornata_intera'] ?? false)) {
+                $totali['giorni_ferie']++;
             }
             $totali['anomalie'] += count($esito->anomalie);
         }
@@ -67,7 +77,7 @@ final class ReportMese
     {
         return new EsitoGiorno(
             $e->previsti, $e->assenza, $e->dovuti, $e->lavorati, $e->ordinari,
-            $e->straordinari, 0, $e->coppie, $e->spaiata, [],
+            $e->straordinari, 0, $e->coppie, $e->spaiata, [], $e->tipoAssenza,
         );
     }
 

@@ -21,6 +21,13 @@ final class EsitoGiorno
         public readonly array $coppie,
         public readonly ?string $spaiata,
         public readonly array $anomalie,
+        public readonly ?string $tipoAssenza = null,
     ) {
+    }
+
+    /** Minuti di assenza del tipo indicato ('ferie', 'malattia', 'altra'), 0 se il giorno ha un altro tipo. */
+    public function assenzaDi(string $tipo): int
+    {
+        return $this->tipoAssenza === $tipo ? $this->assenza : 0;
     }
 }

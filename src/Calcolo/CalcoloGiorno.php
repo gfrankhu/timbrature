@@ -24,6 +24,7 @@ final class CalcoloGiorno
         bool $assenzaGiornataIntera,
         int $passoArrotondamento,
         int $passoTotale = 0,
+        string $tipoAssenza = 'altra',
     ): EsitoGiorno {
         usort($timbrature, static fn ($a, $b) => $a <=> $b);
 
@@ -71,6 +72,7 @@ final class CalcoloGiorno
             coppie: $coppie,
             spaiata: $spaiata,
             anomalie: $anomalie,
+            tipoAssenza: $assenza > 0 ? $tipoAssenza : null,
         );
     }
 }

@@ -90,4 +90,13 @@ final class CalcoloGiornoTest
         Assert::uguale([], $e->anomalie);
         Assert::uguale(['assenza_in_chiusura'], CalcoloGiorno::calcola([], 0, 60, false, 0)->anomalie);
     }
+
+    public function testTipoAssenza(): void
+    {
+        $e = CalcoloGiorno::calcola([], 480, null, true, 0, 0, 'ferie');
+        Assert::uguale('ferie', $e->tipoAssenza);
+        Assert::uguale(480, $e->assenzaDi('ferie'));
+        Assert::uguale(0, $e->assenzaDi('malattia'));
+        Assert::uguale(null, CalcoloGiorno::calcola([], 480, null, false, 0)->tipoAssenza);
+    }
 }
