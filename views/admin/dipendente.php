@@ -2,6 +2,14 @@
 <h1><?= e($d['cognome'] . ' ' . $d['nome']) ?> <?= (int) $d['attivo'] ? '' : '<span class="etichetta">cessato</span>' ?></h1>
 
 <div class="pannello">
+    <h2>Ferie usate</h2>
+    <?php $giorni = static fn (int $n) => $n . ($n === 1 ? ' giorno' : ' giorni'); ?>
+    <p>Questo mese: <strong><?= e($giorni($ferie['mese_giorni'])) ?></strong> (<?= e(App\Tempo::formatoOre($ferie['mese_minuti'])) ?> ore)
+        · Dal 1° gennaio: <strong><?= e($giorni($ferie['anno_giorni'])) ?></strong> (<?= e(App\Tempo::formatoOre($ferie['anno_minuti'])) ?> ore)</p>
+    <p class="tenue piccolo">I giorni contano le ferie a giornata intera; le ore comprendono anche le ferie a ore e quelle già segnate per i prossimi giorni del mese.</p>
+</div>
+
+<div class="pannello">
     <h2>Telefono</h2>
     <?php if ($linkAttivazione !== null): ?>
         <div class="avviso avviso-ok">Link di attivazione generato. Valido 24 ore, si può usare una sola volta.</div>

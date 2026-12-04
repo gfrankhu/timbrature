@@ -73,6 +73,7 @@ final class DipendentiController
             'dispositivo' => (new DispositiviRepo($db))->attivoPerDipendente($id),
             'linkAttivazione' => $codice === null ? null : Richiesta::urlAssoluto('/attiva/' . $codice),
             'oggi' => Tempo::adesso()->format('Y-m-d'),
+            'ferie' => \App\Servizi\FerieUsate::calcola($db, $dip, Tempo::adesso()),
         ], $admin, 'dipendenti');
     }
 
