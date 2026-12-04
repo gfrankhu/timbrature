@@ -12,6 +12,8 @@ use App\Tempo;
 /** Correzioni dell'amministratore: ogni intervento richiede una nota e finisce nel registro. */
 final class GestioneTimbrature
 {
+    public const TIPI_ASSENZA = ['ferie', 'malattia', 'altra'];
+
     private readonly TimbratureRepo $timbrature;
     private readonly AssenzeRepo $assenze;
     private readonly RegistroModificheRepo $registro;
@@ -56,16 +58,17 @@ final class GestioneTimbrature
         });
     }
 
-    public function salvaAssenza(int $dipId, string $data, ?int $minuti, bool $intera, string $nota, ?int $adminId): void
+    public function salvaAssenza(int $dipId, string $data, ?int $minuti, bool $intera, string $tipo, string $nota, ?int $adminId): void
     {
         $nota = self::nota($nota);
         self::data($data);
+        self::tipo($tipo);
         if (!$intera && ($minuti === null || $minuti <= 0 || $minuti > 24 * 60)) {
             throw new \InvalidArgumentException('Indica le ore di assenza oppure seleziona «giornata intera».');
         }
-        $this->db->transazione(function () use ($dipId, $data, $minuti, $intera, $nota, $adminId) {
+        $this->db->transazione(function () use ($dipId, $data, $minuti, $intera, $tipo, $nota, $adminId) {
             $prima = $this->assenze->trova($dipId, $data);
-            $this->assenze->salva($dipId, $data, (int) $minuti, $intera);
+            $this->assenze->salva($dipId, $data, (int) $minuti, $intera, $tipo);
             $this->registro->scrivi($adminId, 'assenza', $dipId, $prima, $this->assenze->trova($dipId, $data), $nota);
         });
     }
@@ -81,6 +84,13 @@ final class GestioneTimbrature
             $this->assenze->elimina($dipId, $data);
             $this->registro->scrivi($adminId, 'assenza', $dipId, $prima, null, $nota);
         });
+    }
+
+    private static function tipo(string $tipo): void
+    {
+        if (!in_array($tipo, self::TIPI_ASSENZA, true)) {
+            throw new \InvalidArgumentException('Tipo di assenza non valido.');
+        }
     }
 
     private static function nota(string $nota): string

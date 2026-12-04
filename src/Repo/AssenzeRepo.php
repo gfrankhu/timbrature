@@ -5,14 +5,14 @@ namespace App\Repo;
 
 final class AssenzeRepo extends Repo
 {
-    /** @return array<string, array{minuti:int, giornata_intera:bool}> */
+    /** @return array<string, array{minuti:int, giornata_intera:bool, tipo:string}> */
     public function delMese(int $dipId, int $anno, int $mese): array
     {
         $primo = sprintf('%04d-%02d-01', $anno, $mese);
         $ultimo = (new \DateTimeImmutable($primo))->format('Y-m-t');
         $out = [];
         foreach ($this->db->tutti('SELECT * FROM assenze WHERE dipendente_id = ? AND data BETWEEN ? AND ?', [$dipId, $primo, $ultimo]) as $r) {
-            $out[$r['data']] = ['minuti' => (int) $r['minuti'], 'giornata_intera' => (bool) $r['giornata_intera']];
+            $out[$r['data']] = ['minuti' => (int) $r['minuti'], 'giornata_intera' => (bool) $r['giornata_intera'], 'tipo' => (string) $r['tipo']];
         }
         return $out;
     }
@@ -22,12 +22,12 @@ final class AssenzeRepo extends Repo
         return $this->db->uno('SELECT * FROM assenze WHERE dipendente_id = ? AND data = ?', [$dipId, $data]);
     }
 
-    public function salva(int $dipId, string $data, int $minuti, bool $intera): void
+    public function salva(int $dipId, string $data, int $minuti, bool $intera, string $tipo): void
     {
         $this->db->query(
-            'INSERT INTO assenze (dipendente_id, data, minuti, giornata_intera) VALUES (?, ?, ?, ?)
-             ON DUPLICATE KEY UPDATE minuti = VALUES(minuti), giornata_intera = VALUES(giornata_intera)',
-            [$dipId, $data, $intera ? 0 : max(0, $minuti), $intera ? 1 : 0],
+            'INSERT INTO assenze (dipendente_id, data, minuti, giornata_intera, tipo) VALUES (?, ?, ?, ?, ?)
+             ON DUPLICATE KEY UPDATE minuti = VALUES(minuti), giornata_intera = VALUES(giornata_intera), tipo = VALUES(tipo)',
+            [$dipId, $data, $intera ? 0 : max(0, $minuti), $intera ? 1 : 0, $tipo],
         );
     }
 

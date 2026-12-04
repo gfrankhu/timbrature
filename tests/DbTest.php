@@ -101,9 +101,9 @@ final class DbTest
         Assert::uguale(['dal' => '2026-12-16', 'minuti' => [1 => 240, 2 => 240, 3 => 240, 4 => 240, 5 => 240, 6 => 0, 7 => 0]], $orari[1]);
 
         $ass = new AssenzeRepo($db);
-        $ass->salva($dip, '2026-12-02', 120, false);
-        $ass->salva($dip, '2026-12-02', 0, true); // sovrascrive
-        Assert::uguale(['2026-12-02' => ['minuti' => 0, 'giornata_intera' => true]], $ass->delMese($dip, 2026, 12));
+        $ass->salva($dip, '2026-12-02', 120, false, 'altra');
+        $ass->salva($dip, '2026-12-02', 0, true, 'ferie'); // sovrascrive
+        Assert::uguale(['2026-12-02' => ['minuti' => 0, 'giornata_intera' => true, 'tipo' => 'ferie']], $ass->delMese($dip, 2026, 12));
 
         $imp = new ImpostazioniRepo($db);
         Assert::uguale('60', $imp->tutte()['soglia_doppio_tocco']);

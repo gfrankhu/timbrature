@@ -74,7 +74,7 @@ final class TimbratureController
         $intera = isset($_POST['giornata_intera']);
         $minuti = $intera ? null : Tempo::minutiDaTesto(Richiesta::post('ore'));
         return self::esegui($admin, fn (GestioneTimbrature $g) => $g->salvaAssenza(
-            (int) Richiesta::post('dip'), Richiesta::post('data'), $minuti, $intera, Richiesta::post('nota'), $admin['id'],
+            (int) Richiesta::post('dip'), Richiesta::post('data'), $minuti, $intera, Richiesta::post('tipo'), Richiesta::post('nota'), $admin['id'],
         ), 'Assenza salvata.');
     }
 

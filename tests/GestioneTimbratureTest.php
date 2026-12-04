@@ -75,15 +75,23 @@ final class GestioneTimbratureTest
     {
         [$db, $dip, $admin] = $this->prepara();
         $g = new GestioneTimbrature($db);
-        $g->salvaAssenza($dip, '2026-12-03', 120, false, 'Visita medica', $admin);
-        $g->salvaAssenza($dip, '2026-12-04', null, true, 'Assente', $admin);
+        $g->salvaAssenza($dip, '2026-12-03', 120, false, 'malattia', 'Visita medica', $admin);
+        $g->salvaAssenza($dip, '2026-12-04', null, true, 'ferie', 'Assente', $admin);
         Assert::uguale([
-            '2026-12-03' => ['minuti' => 120, 'giornata_intera' => false],
-            '2026-12-04' => ['minuti' => 0, 'giornata_intera' => true],
+            '2026-12-03' => ['minuti' => 120, 'giornata_intera' => false, 'tipo' => 'malattia'],
+            '2026-12-04' => ['minuti' => 0, 'giornata_intera' => true, 'tipo' => 'ferie'],
         ], (new AssenzeRepo($db))->delMese($dip, 2026, 12));
-        Assert::eccezione(\InvalidArgumentException::class, fn () => $g->salvaAssenza($dip, '2026-12-05', 0, false, 'x', $admin));
+        Assert::eccezione(\InvalidArgumentException::class, fn () => $g->salvaAssenza($dip, '2026-12-05', 0, false, 'altra', 'x', $admin));
         $g->eliminaAssenza($dip, '2026-12-03', 'Errore', $admin);
         Assert::uguale(1, count((new AssenzeRepo($db))->delMese($dip, 2026, 12)));
         Assert::uguale(3, count($this->righeRegistro($db)));
+    }
+
+    public function testTipoAssenzaNonValido(): void
+    {
+        [$db, $dip, $admin] = $this->prepara();
+        $g = new GestioneTimbrature($db);
+        Assert::eccezione(\InvalidArgumentException::class, fn () => $g->salvaAssenza($dip, '2026-12-03', null, true, 'vacanza', 'x', $admin));
+        Assert::uguale([], (new AssenzeRepo($db))->delMese($dip, 2026, 12));
     }
 }
