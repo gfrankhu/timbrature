@@ -8,20 +8,7 @@
             <thead><tr><th>Quando</th><th>Chi</th><th>Cosa</th><th>Prima</th><th>Dopo</th><th>Motivo</th></tr></thead>
             <tbody>
             <?php
-            $riassunto = static function (?string $json): string {
-                if ($json === null) {
-                    return '—';
-                }
-                $v = json_decode($json, true) ?: [];
-                if (isset($v['istante'])) {
-                    $s = App\Tempo::daUtc($v['istante'])->format('d/m/Y H:i');
-                    return !empty($v['annullata']) ? "$s (annullata)" : $s;
-                }
-                if (isset($v['data'])) {
-                    return (new DateTimeImmutable($v['data']))->format('d/m/Y') . ' ' . (!empty($v['giornata_intera']) ? 'giornata intera' : App\Tempo::formatoOre((int) $v['minuti']));
-                }
-                return '';
-            };
+            $riassunto = [App\Formato::class, 'riassuntoRegistro'];
             foreach ($righe as $r): ?>
                 <tr>
                     <td><?= e(App\Tempo::daUtc($r['istante'])->format('d/m/Y H:i')) ?></td>

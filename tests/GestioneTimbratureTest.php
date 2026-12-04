@@ -162,4 +162,16 @@ final class GestioneTimbratureTest
         Assert::uguale(2, $g->togliPeriodo($dip, '2026-12-09', '2026-12-10', 'Rientrato', $admin));
         Assert::uguale(['2026-12-07', '2026-12-11'], array_keys((new AssenzeRepo($db))->delMese($dip, 2026, 12)));
     }
+
+    public function testRegistroMostraIlTipoDiAssenza(): void
+    {
+        [$db, $dip, $admin] = $this->prepara();
+        $g = new GestioneTimbrature($db);
+        $g->salvaAssenza($dip, '2026-12-11', null, true, 'ferie', 'Ferie', $admin);
+        $g->salvaAssenza($dip, '2026-12-11', null, true, 'malattia', 'Era malato', $admin);
+        $ultima = $this->righeRegistro($db)[1];
+        Assert::uguale('11/12/2026 giornata intera · Ferie', \App\Formato::riassuntoRegistro($ultima['prima']));
+        Assert::uguale('11/12/2026 giornata intera · Malattia', \App\Formato::riassuntoRegistro($ultima['dopo']));
+        Assert::uguale('—', \App\Formato::riassuntoRegistro(null));
+    }
 }

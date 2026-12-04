@@ -44,6 +44,25 @@ final class Formato
         };
     }
 
+    /** Testo breve di una riga "prima"/"dopo" del registro modifiche (JSON della riga salvata). */
+    public static function riassuntoRegistro(?string $json): string
+    {
+        if ($json === null) {
+            return '—';
+        }
+        $v = json_decode($json, true) ?: [];
+        if (isset($v['istante'])) {
+            $s = Tempo::daUtc($v['istante'])->format('d/m/Y H:i');
+            return !empty($v['annullata']) ? "$s (annullata)" : $s;
+        }
+        if (isset($v['data'])) {
+            return (new \DateTimeImmutable($v['data']))->format('d/m/Y') . ' '
+                . (!empty($v['giornata_intera']) ? 'giornata intera' : Tempo::formatoOre((int) $v['minuti']))
+                . (isset($v['tipo']) ? ' · ' . self::tipoAssenza((string) $v['tipo']) : '');
+        }
+        return '';
+    }
+
     public static function siglaAssenza(string $tipo): string
     {
         return match ($tipo) {

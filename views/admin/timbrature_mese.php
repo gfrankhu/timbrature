@@ -41,22 +41,21 @@ $nascosti = static fn () => Csrf::campo()
         <div class="avviso avviso-attenzione"><?= (int) $tot['anomalie'] ?> anomalie da controllare (righe evidenziate).</div>
     <?php endif; ?>
 
-    <?php $primoDelMese = sprintf('%04d-%02d-01', $anno, $mese); $ultimoDelMese = (new DateTimeImmutable($primoDelMese))->format('Y-m-t'); ?>
     <details class="pannello">
         <summary><strong>Ferie, malattia, assenze per periodo</strong></summary>
         <p class="tenue piccolo">Segna a giornata intera tutti i giorni lavorativi del periodo; sabati, domeniche, festivi e chiusure vengono saltati. Un'assenza già presente in quei giorni viene sostituita.</p>
-        <form class="azioni" method="post" action="<?= e(url('/admin/assenze/periodo')) ?>">
+        <form class="azioni" method="post" action="<?= e(url('/admin/assenze/periodo')) ?>" data-conferma="Segnare il periodo? Le assenze già presenti in quei giorni verranno sostituite.">
             <?= $nascosti() ?>
             <?= $sceltaTipo('ferie') ?>
-            <label>dal <input type="date" name="dal" required value="<?= e($primoDelMese) ?>"></label>
-            <label>al <input type="date" name="al" required value="<?= e($ultimoDelMese) ?>"></label>
+            <label>dal <input type="date" name="dal" required></label>
+            <label>al <input type="date" name="al" required></label>
             <input type="text" name="nota" required placeholder="Nota (es. ferie estive)">
             <button type="submit">Segna periodo</button>
         </form>
-        <form class="azioni" method="post" action="<?= e(url('/admin/assenze/togli-periodo')) ?>">
+        <form class="azioni" method="post" action="<?= e(url('/admin/assenze/togli-periodo')) ?>" data-conferma="Togliere tutte le assenze del periodo?">
             <?= $nascosti() ?>
-            <label>dal <input type="date" name="dal" required value="<?= e($primoDelMese) ?>"></label>
-            <label>al <input type="date" name="al" required value="<?= e($ultimoDelMese) ?>"></label>
+            <label>dal <input type="date" name="dal" required></label>
+            <label>al <input type="date" name="al" required></label>
             <input type="text" name="nota" required placeholder="Motivo">
             <button type="submit" class="btn-pericolo">Togli assenze nel periodo</button>
         </form>
