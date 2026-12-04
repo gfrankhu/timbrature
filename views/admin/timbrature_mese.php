@@ -43,7 +43,7 @@ $nascosti = static fn () => Csrf::campo()
 
     <details class="pannello">
         <summary><strong>Ferie, malattia, assenze per periodo</strong></summary>
-        <p class="tenue piccolo">Segna a giornata intera tutti i giorni lavorativi del periodo; sabati, domeniche, festivi e chiusure vengono saltati. Un'assenza già presente in quei giorni viene sostituita.</p>
+        <p class="tenue piccolo">Segna a giornata intera tutti i giorni lavorativi del periodo; sabati, domeniche, festivi, chiusure e giorni in cui il dipendente ha timbrato vengono saltati. Un'assenza già presente in quei giorni viene sostituita.</p>
         <form class="azioni" method="post" action="<?= e(url('/admin/assenze/periodo')) ?>" data-conferma="Segnare il periodo? Le assenze già presenti in quei giorni verranno sostituite.">
             <?= $nascosti() ?>
             <?= $sceltaTipo('ferie') ?>

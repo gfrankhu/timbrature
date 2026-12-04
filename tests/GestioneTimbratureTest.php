@@ -99,7 +99,7 @@ final class GestioneTimbratureTest
     {
         [$db, $dip, $admin] = $this->prepara();
         $esito = (new GestioneTimbrature($db))->segnaPeriodo($dip, '2026-12-07', '2026-12-13', 'ferie', 'Ferie natalizie', $admin);
-        Assert::uguale(['segnati' => 4, 'saltati' => 3], $esito);
+        Assert::uguale(['segnati' => 4, 'saltati' => 3, 'con_timbrature' => 0, 'senza_orario' => false], $esito);
         $ass = (new AssenzeRepo($db))->delMese($dip, 2026, 12);
         Assert::uguale(['2026-12-07', '2026-12-09', '2026-12-10', '2026-12-11'], array_keys($ass));
         foreach ($ass as $a) {
@@ -112,7 +112,7 @@ final class GestioneTimbratureTest
     {
         [$db, $dip, $admin] = $this->prepara();
         $esito = (new GestioneTimbrature($db))->segnaPeriodo($dip, '2026-12-28', '2027-01-07', 'malattia', 'Influenza', $admin);
-        Assert::uguale(['segnati' => 7, 'saltati' => 4], $esito);
+        Assert::uguale(['segnati' => 7, 'saltati' => 4, 'con_timbrature' => 0, 'senza_orario' => false], $esito);
         $repo = new AssenzeRepo($db);
         Assert::uguale(['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31'], array_keys($repo->delMese($dip, 2026, 12)));
         Assert::uguale(['2027-01-04', '2027-01-05', '2027-01-07'], array_keys($repo->delMese($dip, 2027, 1)));
@@ -150,7 +150,7 @@ final class GestioneTimbratureTest
         [$db, , $admin] = $this->prepara();
         $dip = (new \App\Repo\DipendentiRepo($db))->crea(['nome' => 'Anna', 'cognome' => 'Bianchi', 'matricola' => '8']);
         $esito = (new GestioneTimbrature($db))->segnaPeriodo($dip, '2026-12-07', '2026-12-11', 'ferie', 'Ferie', $admin);
-        Assert::uguale(['segnati' => 0, 'saltati' => 5], $esito);
+        Assert::uguale(['segnati' => 0, 'saltati' => 5, 'con_timbrature' => 0, 'senza_orario' => true], $esito);
         Assert::uguale([], $this->righeRegistro($db));
     }
 
@@ -173,5 +173,34 @@ final class GestioneTimbratureTest
         Assert::uguale('11/12/2026 giornata intera · Ferie', \App\Formato::riassuntoRegistro($ultima['prima']));
         Assert::uguale('11/12/2026 giornata intera · Malattia', \App\Formato::riassuntoRegistro($ultima['dopo']));
         Assert::uguale('—', \App\Formato::riassuntoRegistro(null));
+    }
+
+    public function testSegnaPeriodoSaltaGiorniConTimbrature(): void
+    {
+        [$db, $dip, $admin] = $this->prepara();
+        $repo = new TimbratureRepo($db);
+        $repo->inserisci($dip, '2026-12-10 07:52:00', 'nfc_qr_web', null, null, null);
+        $annullata = $repo->inserisci($dip, '2026-12-11 07:52:00', 'nfc_qr_web', null, null, null);
+        $repo->annulla($annullata);
+        $esito = (new GestioneTimbrature($db))->segnaPeriodo($dip, '2026-12-09', '2026-12-11', 'ferie', 'Ferie', $admin);
+        Assert::uguale(['segnati' => 2, 'saltati' => 0, 'con_timbrature' => 1, 'senza_orario' => false], $esito);
+        Assert::uguale(['2026-12-09', '2026-12-11'], array_keys((new AssenzeRepo($db))->delMese($dip, 2026, 12)));
+    }
+
+    public function testMessaggioPeriodo(): void
+    {
+        $m = [\App\Controller\TimbratureController::class, 'messaggioPeriodo'];
+        Assert::uguale('Segnati 4 giorni. Saltati 3 giorni non lavorativi.',
+            $m(['segnati' => 4, 'saltati' => 3, 'con_timbrature' => 0, 'senza_orario' => false]));
+        Assert::uguale('Segnato 1 giorno. Saltato 1 giorno con timbrature (il dipendente ha lavorato).',
+            $m(['segnati' => 1, 'saltati' => 0, 'con_timbrature' => 1, 'senza_orario' => false]));
+        Assert::eccezione(\InvalidArgumentException::class,
+            fn () => $m(['segnati' => 0, 'saltati' => 5, 'con_timbrature' => 0, 'senza_orario' => false]));
+        try {
+            $m(['segnati' => 0, 'saltati' => 5, 'con_timbrature' => 0, 'senza_orario' => true]);
+            Assert::vero(false);
+        } catch (\InvalidArgumentException $e) {
+            Assert::vero(str_contains($e->getMessage(), "orario"));
+        }
     }
 }

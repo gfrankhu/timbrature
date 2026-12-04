@@ -91,8 +91,10 @@ final class GestioneTimbrature
 
     /**
      * Segna a giornata intera ogni giorno lavorativo (ore previste > 0) tra $dal e $al inclusi.
-     * Un'assenza già presente in quei giorni viene sostituita.
-     * @return array{segnati:int, saltati:int}
+     * Un'assenza già presente in quei giorni viene sostituita. I giorni con timbrature valide
+     * (il dipendente ha lavorato) non vengono toccati.
+     * @return array{segnati:int, saltati:int, con_timbrature:int, senza_orario:bool}
+     *         saltati = giorni non lavorativi; senza_orario = nessun orario valido entro la fine del periodo
      */
     public function segnaPeriodo(int $dipId, string $dal, string $al, string $tipo, string $nota, ?int $adminId): array
     {
@@ -105,14 +107,24 @@ final class GestioneTimbrature
             $giorni,
             static fn (string $d) => ReportMese::minutiPrevisti($d, $orari, $chiusure) > 0,
         ));
-        $this->db->transazione(function () use ($dipId, $lavorativi, $tipo, $nota, $adminId) {
-            foreach ($lavorativi as $data) {
+        $daSegnare = array_values(array_filter(
+            $lavorativi,
+            fn (string $d) => $this->timbrature->delGiorno($dipId, $d) === [],
+        ));
+        $senzaOrario = array_filter($orari, static fn (array $o) => $o['dal'] <= $al) === [];
+        $this->db->transazione(function () use ($dipId, $daSegnare, $tipo, $nota, $adminId) {
+            foreach ($daSegnare as $data) {
                 $prima = $this->assenze->trova($dipId, $data);
                 $this->assenze->salva($dipId, $data, 0, true, $tipo);
                 $this->registro->scrivi($adminId, 'assenza', $dipId, $prima, $this->assenze->trova($dipId, $data), $nota);
             }
         });
-        return ['segnati' => count($lavorativi), 'saltati' => count($giorni) - count($lavorativi)];
+        return [
+            'segnati' => count($daSegnare),
+            'saltati' => count($giorni) - count($lavorativi),
+            'con_timbrature' => count($lavorativi) - count($daSegnare),
+            'senza_orario' => $senzaOrario,
+        ];
     }
 
     /** Toglie le assenze (di qualunque tipo) tra $dal e $al inclusi. Restituisce quante ne ha tolte. */

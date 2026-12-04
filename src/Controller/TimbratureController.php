@@ -89,15 +89,28 @@ final class TimbratureController
     {
         return self::esegui($admin, fn (GestioneTimbrature $g) => $g->segnaPeriodo(
             (int) Richiesta::post('dip'), Richiesta::post('dal'), Richiesta::post('al'), Richiesta::post('tipo'), Richiesta::post('nota'), $admin['id'],
-        ), static function (array $esito): string {
-            if ($esito['segnati'] === 0) {
-                throw new \InvalidArgumentException('Nessun giorno lavorativo nel periodo.');
-            }
-            $n = $esito['segnati'];
-            $m = $esito['saltati'];
-            return ($n === 1 ? 'Segnato 1 giorno.' : "Segnati $n giorni.")
-                . ($m === 0 ? '' : ($m === 1 ? ' Saltato 1 giorno non lavorativo.' : " Saltati $m giorni non lavorativi."));
-        });
+        ), self::messaggioPeriodo(...));
+    }
+
+    /**
+     * Messaggio per l'esito di segnaPeriodo; se non è stato segnato nessun giorno lancia l'errore da mostrare.
+     * @param array{segnati:int, saltati:int, con_timbrature:int, senza_orario:bool} $esito
+     */
+    public static function messaggioPeriodo(array $esito): string
+    {
+        $n = $esito['segnati'];
+        $m = $esito['saltati'];
+        $t = $esito['con_timbrature'];
+        if ($n === 0) {
+            throw new \InvalidArgumentException(match (true) {
+                $esito['senza_orario'] => 'Nessun giorno segnato: il dipendente non ha un orario settimanale valido per questo periodo. Inseriscilo nella sua scheda.',
+                $t > 0 => 'Nessun giorno segnato: in tutti i giorni lavorativi del periodo il dipendente ha timbrato.',
+                default => 'Nessun giorno lavorativo nel periodo (solo sabati, domeniche, festivi o chiusure).',
+            });
+        }
+        return ($n === 1 ? 'Segnato 1 giorno.' : "Segnati $n giorni.")
+            . ($m === 0 ? '' : ($m === 1 ? ' Saltato 1 giorno non lavorativo.' : " Saltati $m giorni non lavorativi."))
+            . ($t === 0 ? '' : ($t === 1 ? ' Saltato 1 giorno con timbrature' : " Saltati $t giorni con timbrature") . ' (il dipendente ha lavorato).');
     }
 
     public static function togliPeriodoPost(array $admin): Risposta
