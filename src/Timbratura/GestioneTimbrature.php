@@ -3,8 +3,11 @@ declare(strict_types=1);
 
 namespace App\Timbratura;
 
+use App\Calcolo\ReportMese;
 use App\Db\Db;
 use App\Repo\AssenzeRepo;
+use App\Repo\ChiusureRepo;
+use App\Repo\OrariRepo;
 use App\Repo\RegistroModificheRepo;
 use App\Repo\TimbratureRepo;
 use App\Tempo;
@@ -84,6 +87,69 @@ final class GestioneTimbrature
             $this->assenze->elimina($dipId, $data);
             $this->registro->scrivi($adminId, 'assenza', $dipId, $prima, null, $nota);
         });
+    }
+
+    /**
+     * Segna a giornata intera ogni giorno lavorativo (ore previste > 0) tra $dal e $al inclusi.
+     * Un'assenza già presente in quei giorni viene sostituita.
+     * @return array{segnati:int, saltati:int}
+     */
+    public function segnaPeriodo(int $dipId, string $dal, string $al, string $tipo, string $nota, ?int $adminId): array
+    {
+        $nota = self::nota($nota);
+        self::tipo($tipo);
+        $giorni = self::giorniDelPeriodo($dal, $al);
+        $orari = (new OrariRepo($this->db))->perDipendente($dipId);
+        $chiusure = (new ChiusureRepo($this->db))->date();
+        $lavorativi = array_values(array_filter(
+            $giorni,
+            static fn (string $d) => ReportMese::minutiPrevisti($d, $orari, $chiusure) > 0,
+        ));
+        $this->db->transazione(function () use ($dipId, $lavorativi, $tipo, $nota, $adminId) {
+            foreach ($lavorativi as $data) {
+                $prima = $this->assenze->trova($dipId, $data);
+                $this->assenze->salva($dipId, $data, 0, true, $tipo);
+                $this->registro->scrivi($adminId, 'assenza', $dipId, $prima, $this->assenze->trova($dipId, $data), $nota);
+            }
+        });
+        return ['segnati' => count($lavorativi), 'saltati' => count($giorni) - count($lavorativi)];
+    }
+
+    /** Toglie le assenze (di qualunque tipo) tra $dal e $al inclusi. Restituisce quante ne ha tolte. */
+    public function togliPeriodo(int $dipId, string $dal, string $al, string $nota, ?int $adminId): int
+    {
+        $nota = self::nota($nota);
+        $giorni = self::giorniDelPeriodo($dal, $al);
+        return $this->db->transazione(function () use ($dipId, $giorni, $nota, $adminId) {
+            $tolte = 0;
+            foreach ($giorni as $data) {
+                $prima = $this->assenze->trova($dipId, $data);
+                if ($prima !== null) {
+                    $this->assenze->elimina($dipId, $data);
+                    $this->registro->scrivi($adminId, 'assenza', $dipId, $prima, null, $nota);
+                    $tolte++;
+                }
+            }
+            return $tolte;
+        });
+    }
+
+    /** @return list<string> date 'Y-m-d' da $dal ad $al inclusi */
+    private static function giorniDelPeriodo(string $dal, string $al): array
+    {
+        $inizio = self::data($dal);
+        $fine = self::data($al);
+        if ($fine < $inizio) {
+            throw new \InvalidArgumentException('La data di fine è prima di quella di inizio.');
+        }
+        if ($inizio->diff($fine)->days + 1 > 366) {
+            throw new \InvalidArgumentException('Periodo troppo lungo (massimo 366 giorni).');
+        }
+        $giorni = [];
+        for ($d = $inizio; $d <= $fine; $d = $d->modify('+1 day')) {
+            $giorni[] = $d->format('Y-m-d');
+        }
+        return $giorni;
     }
 
     private static function tipo(string $tipo): void
