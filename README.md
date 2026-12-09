@@ -119,5 +119,10 @@ Con il crittografato il tag genera a ogni tocco un indirizzo diverso e firmato (
 il server controlla la firma con una chiave segreta creata dall'app e rifiuta un tocco già visto, quindi un indirizzo copiato non timbra.
 La chiave e le istruzioni per programmare il tag sono nella pagina *Tag e QR*.
 
+Su Android il tag si programma con l'app **Tag Timbrature**: un fork dell'app open source (MIT)
+[AndroidCrypto/Ntag424SdmFeature](https://github.com/AndroidCrypto/Ntag424SdmFeature), tenuto nel progetto separato
+`Ntag424Timbrature` (vedi il suo `docs/timbrature.md`). Si incollano indirizzo e chiave e si avvicina il tag: l'app scrive
+l'indirizzo, attiva il messaggio dinamico sulla chiave 2 e sostituisce le chiavi 0 e 2 con quella dell'app.
+
 QR code e comando rapido per iPhone non passano dal tag e non possono essere firmati: con il tag crittografato timbrano **solo dalle reti
 consentite** (*Configurazione → Reti da cui si può timbrare*) e, se l'elenco è vuoto, non timbrano affatto.

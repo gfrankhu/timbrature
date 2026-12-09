@@ -24,7 +24,11 @@
     <?php endif; ?>
     <div class="pannello non-stampare">
         <h2>Programmare il tag crittografato (NTAG 424 DNA)</h2>
-        <p>Con un'app che sa configurare il tag (NXP TagXplorer con lettore USB, oppure «NFC Developer App» su iPhone) imposta:</p>
+        <p><strong>Con Android:</strong> installa l'app «Tag Timbrature» (fornita insieme a questo programma, non è sul Play Store),
+            incolla l'indirizzo e la chiave qui sotto con i pulsanti <em>Copia</em>, avvicina il tag e tienilo fermo finché compare «✓ FATTO».
+            L'app fa da sola tutti i passi elencati sotto; anche la chiave principale del tag diventa uguale a questa chiave.
+            Controlla bene l'indirizzo: se è sbagliato, toccando il tag compare «Not Found».</p>
+        <p>Con un'altra app che sa configurare il tag (NXP TagXplorer con lettore USB, oppure «NFC Developer App» su iPhone) imposta:</p>
         <ol>
             <li><strong>Indirizzo (modello):</strong> <span class="token piccolo" id="url-modello"><?= e($urlModello) ?></span>
                 <button type="button" class="btn-secondario btn-piccolo" data-copia="#url-modello">Copia</button></li>
