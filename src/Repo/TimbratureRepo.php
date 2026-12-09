@@ -17,8 +17,14 @@ final class TimbratureRepo extends Repo
     public function delMese(int $dipId, int $anno, int $mese): array
     {
         $primo = sprintf('%04d-%02d-01', $anno, $mese);
-        [$da] = Tempo::intervalloGiornoUtc($primo);
-        [$a] = Tempo::intervalloGiornoUtc((new \DateTimeImmutable($primo))->modify('+1 month')->format('Y-m-d'));
+        return $this->traDate($dipId, $primo, (new \DateTimeImmutable($primo))->format('Y-m-t'));
+    }
+
+    /** Timbrature valide dei giorni locali tra $dal e $al inclusi. */
+    public function traDate(int $dipId, string $dal, string $al): array
+    {
+        [$da] = Tempo::intervalloGiornoUtc($dal);
+        [$a] = Tempo::intervalloGiornoUtc((new \DateTimeImmutable($al))->modify('+1 day')->format('Y-m-d'));
         return $this->intervallo($dipId, $da, $a);
     }
 

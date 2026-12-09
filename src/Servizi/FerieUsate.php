@@ -14,8 +14,8 @@ final class FerieUsate
         $anno = (int) $oggi->format('Y');
         $meseCorrente = (int) $oggi->format('n');
         $out = ['mese_giorni' => 0, 'mese_minuti' => 0, 'anno_giorni' => 0, 'anno_minuti' => 0];
-        for ($m = 1; $m <= $meseCorrente; $m++) {
-            $t = DatiReport::perDipendente($db, $dipendente, $anno, $m)['totali'];
+        foreach (DatiReport::perMesi($db, $dipendente, $anno, 1, $meseCorrente, $oggi) as $m => $report) {
+            $t = $report['totali'];
             $out['anno_giorni'] += $t['giorni_ferie'];
             $out['anno_minuti'] += $t['ferie'];
             if ($m === $meseCorrente) {

@@ -6,8 +6,28 @@ namespace App\Db;
 /** Applica in ordine i file migrations/NNN_*.sql non ancora applicati. */
 final class Migratore
 {
-    /** @return list<string> nomi dei file applicati in questa chiamata */
-    public static function applica(Db $db, string $cartella): array
+    /** Nome del lock MySQL che impedisce a due richieste di applicare le migrazioni insieme. */
+    private const LOCK = 'timbrature_migrazioni';
+
+    /**
+     * @param int $attesa secondi di attesa massima se un'altra richiesta sta già migrando
+     * @return list<string> nomi dei file applicati in questa chiamata
+     */
+    public static function applica(Db $db, string $cartella, int $attesa = 30): array
+    {
+        $preso = $db->uno('SELECT GET_LOCK(?, ?) AS l', [self::LOCK, $attesa]);
+        if ((int) ($preso['l'] ?? 0) !== 1) {
+            throw new \RuntimeException('Aggiornamento del database già in corso: riprova tra qualche secondo.');
+        }
+        try {
+            return self::applicaConLock($db, $cartella);
+        } finally {
+            $db->query('SELECT RELEASE_LOCK(?)', [self::LOCK]);
+        }
+    }
+
+    /** @return list<string> */
+    private static function applicaConLock(Db $db, string $cartella): array
     {
         $db->query('CREATE TABLE IF NOT EXISTS migrazioni (
             nome VARCHAR(100) PRIMARY KEY,

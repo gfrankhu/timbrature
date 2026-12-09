@@ -9,9 +9,14 @@ final class AssenzeRepo extends Repo
     public function delMese(int $dipId, int $anno, int $mese): array
     {
         $primo = sprintf('%04d-%02d-01', $anno, $mese);
-        $ultimo = (new \DateTimeImmutable($primo))->format('Y-m-t');
+        return $this->traDate($dipId, $primo, (new \DateTimeImmutable($primo))->format('Y-m-t'));
+    }
+
+    /** Assenze tra due date incluse, indicizzate per data. */
+    public function traDate(int $dipId, string $dal, string $al): array
+    {
         $out = [];
-        foreach ($this->db->tutti('SELECT * FROM assenze WHERE dipendente_id = ? AND data BETWEEN ? AND ?', [$dipId, $primo, $ultimo]) as $r) {
+        foreach ($this->db->tutti('SELECT * FROM assenze WHERE dipendente_id = ? AND data BETWEEN ? AND ?', [$dipId, $dal, $al]) as $r) {
             $out[$r['data']] = ['minuti' => (int) $r['minuti'], 'giornata_intera' => (bool) $r['giornata_intera'], 'tipo' => (string) $r['tipo']];
         }
         return $out;

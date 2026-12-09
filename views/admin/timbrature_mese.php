@@ -5,7 +5,7 @@ use App\Tempo;
 
 $sceltaTipo = static function (string $selezionato): string {
     $html = '<select name="tipo" required>';
-    foreach (['ferie', 'malattia', 'altra'] as $t) {
+    foreach (App\Calcolo\ReportMese::TIPI_ASSENZA as $t) {
         $html .= '<option value="' . $t . '"' . ($t === $selezionato ? ' selected' : '') . '>' . e(Formato::tipoAssenza($t)) . '</option>';
     }
     return $html . '</select>';

@@ -203,4 +203,33 @@ final class GestioneTimbratureTest
             Assert::vero(str_contains($e->getMessage(), "orario"));
         }
     }
+    public function testAssenzaUgualeNonScriveRegistro(): void
+    {
+        [$db, $dip, $admin] = $this->prepara();
+        $g = new GestioneTimbrature($db);
+        $g->salvaAssenza($dip, '2026-12-02', null, true, 'ferie', 'Ferie', $admin);
+        $g->salvaAssenza($dip, '2026-12-02', null, true, 'ferie', 'Risalvata uguale', $admin);
+        $g->salvaAssenza($dip, '2026-12-03', 120, false, 'altra', 'Permesso', $admin);
+        $g->salvaAssenza($dip, '2026-12-03', 120, false, 'altra', 'Risalvata uguale', $admin);
+        Assert::uguale(2, count($this->righeRegistro($db)));
+        $g->salvaAssenza($dip, '2026-12-03', 120, false, 'malattia', 'Cambiato tipo', $admin);
+        Assert::uguale(3, count($this->righeRegistro($db)));
+    }
+
+    public function testPeriodoNonRiscriveGiorniGiaUguali(): void
+    {
+        [$db, $dip, $admin] = $this->prepara();
+        $g = new GestioneTimbrature($db);
+        $g->salvaAssenza($dip, '2026-12-01', null, true, 'ferie', 'Ferie', $admin); // martedì
+        $esito = $g->segnaPeriodo($dip, '2026-12-01', '2026-12-02', 'ferie', 'Ferie', $admin);
+        Assert::uguale(2, $esito['segnati']);
+        Assert::uguale(2, count($this->righeRegistro($db)), 'solo il 1° e il 2: il 1° ripetuto non si registra');
+    }
+
+    public function testTipiAssenzaInUnSoloPunto(): void
+    {
+        Assert::uguale(\App\Calcolo\ReportMese::TIPI_ASSENZA, GestioneTimbrature::TIPI_ASSENZA);
+        $vista = (string) file_get_contents(APP_ROOT . '/views/admin/timbrature_mese.php');
+        Assert::vero(!str_contains($vista, "['ferie', 'malattia', 'altra']"), 'la vista non deve ripetere l elenco dei tipi');
+    }
 }

@@ -15,7 +15,7 @@ use App\Tempo;
 /** Correzioni dell'amministratore: ogni intervento richiede una nota e finisce nel registro. */
 final class GestioneTimbrature
 {
-    public const TIPI_ASSENZA = ['ferie', 'malattia', 'altra'];
+    public const TIPI_ASSENZA = ReportMese::TIPI_ASSENZA;
 
     private readonly TimbratureRepo $timbrature;
     private readonly AssenzeRepo $assenze;
@@ -70,10 +70,22 @@ final class GestioneTimbrature
             throw new \InvalidArgumentException('Indica le ore di assenza oppure seleziona «giornata intera».');
         }
         $this->db->transazione(function () use ($dipId, $data, $minuti, $intera, $tipo, $nota, $adminId) {
-            $prima = $this->assenze->trova($dipId, $data);
-            $this->assenze->salva($dipId, $data, (int) $minuti, $intera, $tipo);
-            $this->registro->scrivi($adminId, 'assenza', $dipId, $prima, $this->assenze->trova($dipId, $data), $nota);
+            $this->salvaSeCambiata($dipId, $data, (int) $minuti, $intera, $tipo, $nota, $adminId);
         });
+    }
+
+    /** Salva l'assenza e la registra, ma solo se è diversa da quella già presente. */
+    private function salvaSeCambiata(int $dipId, string $data, int $minuti, bool $intera, string $tipo, string $nota, ?int $adminId): void
+    {
+        $prima = $this->assenze->trova($dipId, $data);
+        if ($prima !== null
+            && (bool) $prima['giornata_intera'] === $intera
+            && (int) $prima['minuti'] === ($intera ? 0 : max(0, $minuti))
+            && $prima['tipo'] === $tipo) {
+            return;
+        }
+        $this->assenze->salva($dipId, $data, $minuti, $intera, $tipo);
+        $this->registro->scrivi($adminId, 'assenza', $dipId, $prima, $this->assenze->trova($dipId, $data), $nota);
     }
 
     public function eliminaAssenza(int $dipId, string $data, string $nota, ?int $adminId): void
@@ -114,9 +126,7 @@ final class GestioneTimbrature
         $senzaOrario = array_filter($orari, static fn (array $o) => $o['dal'] <= $al) === [];
         $this->db->transazione(function () use ($dipId, $daSegnare, $tipo, $nota, $adminId) {
             foreach ($daSegnare as $data) {
-                $prima = $this->assenze->trova($dipId, $data);
-                $this->assenze->salva($dipId, $data, 0, true, $tipo);
-                $this->registro->scrivi($adminId, 'assenza', $dipId, $prima, $this->assenze->trova($dipId, $data), $nota);
+                $this->salvaSeCambiata($dipId, $data, 0, true, $tipo, $nota, $adminId);
             }
         });
         return [

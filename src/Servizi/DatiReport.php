@@ -18,21 +18,46 @@ final class DatiReport
 {
     public static function perDipendente(Db $db, array $dipendente, int $anno, int $mese): array
     {
+        return self::perMesi($db, $dipendente, $anno, $mese, $mese, Tempo::adesso())[$mese];
+    }
+
+    /**
+     * Report dei mesi da $daMese ad $aMese dello stesso anno, con le stesse query di un mese solo.
+     * @return array<int, array> indicizzato per mese
+     */
+    public static function perMesi(Db $db, array $dipendente, int $anno, int $daMese, int $aMese, \DateTimeImmutable $oggi): array
+    {
         $id = (int) $dipendente['id'];
-        $timbrature = (new TimbratureRepo($db))->delMese($id, $anno, $mese);
+        $dal = sprintf('%04d-%02d-01', $anno, $daMese);
+        $al = (new \DateTimeImmutable(sprintf('%04d-%02d-01', $anno, $aMese)))->format('Y-m-t');
+        $tutteTimbrature = (new TimbratureRepo($db))->traDate($id, $dal, $al);
+        $tutteAssenze = (new AssenzeRepo($db))->traDate($id, $dal, $al);
         $imp = (new ImpostazioniRepo($db))->tutte();
-        return ReportMese::genera(
-            $dipendente,
-            $anno,
-            $mese,
-            array_column($timbrature, 'istante_locale'),
-            (new AssenzeRepo($db))->delMese($id, $anno, $mese),
-            (new OrariRepo($db))->perDipendente($id),
-            (new ChiusureRepo($db))->date(),
-            (int) $imp['arrotondamento_passo'],
-            Tempo::adesso()->format('Y-m-d'),
-            (int) $imp['arrotondamento_totale'],
-        ) + ['timbrature' => $timbrature];
+        $orari = (new OrariRepo($db))->perDipendente($id);
+        $chiusure = (new ChiusureRepo($db))->date();
+
+        $out = [];
+        for ($m = $daMese; $m <= $aMese; $m++) {
+            $prefisso = sprintf('%04d-%02d-', $anno, $m);
+            $timbrature = array_values(array_filter(
+                $tutteTimbrature,
+                static fn (array $t) => str_starts_with($t['istante_locale']->format('Y-m-d'), $prefisso),
+            ));
+            $assenze = array_filter($tutteAssenze, static fn (string $d) => str_starts_with($d, $prefisso), ARRAY_FILTER_USE_KEY);
+            $out[$m] = ReportMese::genera(
+                $dipendente,
+                $anno,
+                $m,
+                array_column($timbrature, 'istante_locale'),
+                $assenze,
+                $orari,
+                $chiusure,
+                (int) $imp['arrotondamento_passo'],
+                $oggi->format('Y-m-d'),
+                (int) $imp['arrotondamento_totale'],
+            ) + ['timbrature' => $timbrature];
+        }
+        return $out;
     }
 
     /** Report di tutti i dipendenti attivi più i cessati con timbrature nel mese, per cognome. */

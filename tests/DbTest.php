@@ -114,4 +114,17 @@ final class DbTest
         $ch->aggiungi('2026-08-14', 'Ponte');
         Assert::uguale(['2026-08-14'], $ch->date());
     }
+
+    public function testMigrazioniAspettanoIlLock(): void
+    {
+        $db = dbProva();
+        $altra = \App\Db\Db::da(require APP_ROOT . '/tests/db.local.php');
+        Assert::uguale(1, (int) $altra->uno("SELECT GET_LOCK('timbrature_migrazioni', 0) AS l")['l']);
+        try {
+            Assert::eccezione(\RuntimeException::class, fn () => Migratore::applica($db, APP_ROOT . '/migrations', 1));
+        } finally {
+            $altra->query("SELECT RELEASE_LOCK('timbrature_migrazioni')");
+        }
+        Assert::uguale([], Migratore::applica($db, APP_ROOT . '/migrations', 1));
+    }
 }
