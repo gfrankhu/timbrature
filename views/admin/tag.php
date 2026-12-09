@@ -42,7 +42,7 @@
         <p class="tenue piccolo">Questa chiave è segreta: non pubblicarla e non incollarla in chat. Compare anche nel backup del database.
             Prova con il tag: avvicina un telefono già attivato, deve comparire la conferma; riaprendo lo stesso indirizzo copiato
             dalla cronologia, dopo un minuto, la timbratura viene rifiutata.</p>
-        <form method="post" action="<?= e(url('/admin/tag/chiave')) ?>" data-conferma="Creare una nuova chiave? I tag già programmati smetteranno di funzionare finché non li riprogrammi.">
+        <form method="post" action="<?= e(url('/admin/tag/chiave')) ?>" data-conferma="Creare una nuova chiave? I tag già programmati smetteranno di funzionare finché non li riprogrammi. Prima copia e conserva la chiave attuale: l'app Android la chiede («Chiave attuale del tag») per riprogrammarli.">
             <?= \App\Http\Csrf::campo() ?>
             <button type="submit" class="btn-secondario">Crea una nuova chiave</button>
         </form>
