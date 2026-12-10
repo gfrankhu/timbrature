@@ -91,4 +91,16 @@ final class TimbraturaTest
         Assert::uguale('registra', $s->timbra($ric['dispositivo'], $ric['dipendente'], 'nfc_qr_web', '10.0.0.9', t('08:00'))['esito']);
         Assert::uguale(1, $this->contaTimbrature($db));
     }
+
+    public function testSenzaControlloReteIgnoraLeReti(): void
+    {
+        $db = dbProva();
+        $dip = creaDipendente($db);
+        (new ImpostazioniRepo($db))->imposta('ip_consentiti', "10.0.0.0/24\n");
+        $disp = new Dispositivi($db);
+        $ric = $disp->riconosci($disp->attiva($disp->generaCodice($dip), 'A')['token']);
+        $s = new ServizioTimbratura($db);
+        Assert::uguale('registra', $s->timbra($ric['dispositivo'], $ric['dipendente'], 'nfc_qr_web', '8.8.8.8', t('08:00'), false)['esito']);
+        Assert::uguale(1, $this->contaTimbrature($db));
+    }
 }

@@ -17,13 +17,16 @@ final class ServizioTimbratura
     {
     }
 
-    /** @return array{esito:string, verso:?string, ora:string, nome:string} */
-    public function timbra(array $dispositivo, array $dipendente, string $fonte, string $ip, \DateTimeImmutable $ora): array
+    /**
+     * @param bool $controllaRete false per i tocchi di un tag crittografato: la firma sostituisce il filtro sulle reti
+     * @return array{esito:string, verso:?string, ora:string, nome:string}
+     */
+    public function timbra(array $dispositivo, array $dipendente, string $fonte, string $ip, \DateTimeImmutable $ora, bool $controllaRete = true): array
     {
         $ora = $ora->setTimezone(Tempo::locale());
         $impostazioni = new ImpostazioniRepo($this->db);
         $soglia = (int) $impostazioni->tutte()['soglia_doppio_tocco'];
-        $ipConsentiti = $impostazioni->ipConsentiti();
+        $ipConsentiti = $controllaRete ? $impostazioni->ipConsentiti() : [];
         $dipId = (int) $dipendente['id'];
 
         return $this->db->transazione(function () use ($dispositivo, $dipId, $dipendente, $fonte, $ip, $ora, $soglia, $ipConsentiti) {

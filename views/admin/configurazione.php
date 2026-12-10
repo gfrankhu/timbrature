@@ -62,7 +62,8 @@ use App\Http\Csrf;
         <option value="crittografato" <?= $v['tipo_tag'] === 'crittografato' ? 'selected' : '' ?>>Crittografato (NTAG 424 DNA): indirizzo diverso a ogni tocco</option>
     </select>
     <p class="tenue piccolo">Con il tag crittografato un indirizzo copiato non funziona più. QR code e comando rapido, che non
-        passano dal tag, timbrano solo dalle reti indicate qui sotto; se l'elenco è vuoto non timbrano. La chiave e le istruzioni
+        passano dal tag, timbrano solo dalle reti indicate qui sotto; se l'elenco è vuoto non timbrano. Il tocco del tag
+        crittografato è già garantito dalla firma, quindi non è soggetto al controllo sulle reti. La chiave e le istruzioni
         sono nella pagina <a href="<?= e(url('/admin/tag')) ?>">Tag e QR</a>.</p>
 
     <label for="ip_consentiti">Reti da cui si può timbrare <span class="tenue">(una per riga; vuoto = da qualsiasi rete)</span></label>

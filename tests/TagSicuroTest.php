@@ -137,6 +137,34 @@ final class TagSicuroTest
         Assert::uguale(null, VerificaTag::controlla($imp, ['93.40.1.2'], '', '', 1, $db, $ora), 'QR con reti: decide il controllo IP');
     }
 
+    public function testToccoCifratoSaltaIlControlloReteMaIlQrNo(): void
+    {
+        $db = dbProva();
+        \App\Contesto::impostaDb($db);
+        $dip = creaDipendente($db);
+        $disp = new \App\Auth\Dispositivi($db);
+        $att = $disp->attiva($disp->generaCodice($dip), 'Android');
+        $imp = new ImpostazioniRepo($db);
+        $imp->imposta('tipo_tag', 'crittografato');
+        $imp->imposta('ip_consentiti', "10.0.0.0/24\n"); // la richiesta di prova non arriva da qui
+        $k = $imp->assicuraChiaveTag();
+        $_COOKIE[\App\Auth\Dispositivi::COOKIE] = $att['token'];
+        try {
+            $_GET = [];
+            Assert::uguale(403, \App\Controller\TimbraController::timbraWeb()->stato, 'QR fuori rete: rifiutato');
+            Assert::uguale(0, (int) $db->uno('SELECT COUNT(*) AS n FROM timbrature')['n']);
+
+            [$e, $c] = $this->tocco($k, '04112233445566', 1);
+            $_GET = ['e' => $e, 'c' => $c];
+            Assert::uguale(200, \App\Controller\TimbraController::timbraWeb()->stato, 'tag cifrato: rete ignorata');
+            Assert::uguale(1, (int) $db->uno('SELECT COUNT(*) AS n FROM timbrature')['n']);
+        } finally {
+            $_COOKIE = [];
+            $_GET = [];
+            \App\Contesto::impostaDb(null);
+        }
+    }
+
     /** Percorso completo: telefono attivato, tag crittografato, tocco valido, ricaricato da un altro telefono, QR. */
     public function testControllerConTagCrittografato(): void
     {

@@ -60,15 +60,18 @@ final class TimbraController
         }
         $adesso = Tempo::adesso();
         $repo = new ImpostazioniRepo(Contesto::db());
+        $impostazioni = $repo->tutte();
+        $e = Richiesta::get('e');
+        $c = Richiesta::get('c');
         $rifiuto = VerificaTag::controlla(
-            $repo->tutte(), $repo->ipConsentiti(), Richiesta::get('e'), Richiesta::get('c'),
+            $impostazioni, $repo->ipConsentiti(), $e, $c,
             (int) $ric['dispositivo']['id'], Contesto::db(), $adesso,
         );
         if ($rifiuto !== null) {
             return Risposta::html(Vista::render('errore', ['titolo' => 'Timbratura non registrata', 'messaggio' => $rifiuto]), 403)
                 ->conHeader('Cache-Control', 'no-store');
         }
-        $r = (new ServizioTimbratura(Contesto::db()))->timbra($ric['dispositivo'], $ric['dipendente'], 'nfc_qr_web', Richiesta::ip(), $adesso);
+        $r = (new ServizioTimbratura(Contesto::db()))->timbra($ric['dispositivo'], $ric['dipendente'], 'nfc_qr_web', Richiesta::ip(), $adesso, !VerificaTag::toccoCifrato($impostazioni, $e, $c));
         return Risposta::html(Vista::render('timbra/conferma', [
             'titolo' => self::messaggio($r),
             'r' => $r,

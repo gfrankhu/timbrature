@@ -11,6 +11,18 @@ use App\Repo\TagContatoriRepo;
 final class VerificaTag
 {
     /**
+     * Il tocco porta l'indirizzo firmato di un tag crittografato: la firma e il contatore (già verificati da controlla)
+     * provano che il telefono era sul tag, quindi non serve controllare la rete.
+     * Va chiamato solo dopo che controlla() ha dato il via libera.
+     *
+     * @param array<string,string> $impostazioni
+     */
+    public static function toccoCifrato(array $impostazioni, string $e, string $c): bool
+    {
+        return ($impostazioni['tipo_tag'] ?? 'classico') === 'crittografato' && $e !== '' && $c !== '';
+    }
+
+    /**
      * Tag crittografato: con l'indirizzo firmato (e, c) serve un tocco valido e mai visto.
      * Senza firma (QR, comando rapido, indirizzo scritto a mano) si ammette solo se sono configurate
      * le reti consentite: il controllo dell'IP avviene poi nella timbratura.
